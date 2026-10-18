@@ -1,0 +1,26 @@
+[
+  {
+    "id": "11111111-aaaa-bbbb-cccc-000000000001",
+    "model_code": "qwen2.5-7b-instruct-q4",
+    "provider": "ollama",
+    "is_local": true,
+    "input_cost_per_1m": 0.00,
+    "output_cost_per_1m": 0.00
+  },
+  {
+    "id": "22222222-aaaa-bbbb-cccc-000000000002",
+    "model_code": "gpt-4o-mini",
+    "provider": "openai",
+    "is_local": false,
+    "input_cost_per_1m": 0.15,
+    "output_cost_per_1m": 0.60
+  },
+  {
+    "id": "33333333-aaaa-bbbb-cccc-000000000003",
+    "model_code": "gemini-1.5-flash",
+    "provider": "google",
+    "is_local": false,
+    "input_cost_per_1m": 0.075,
+    "output_cost_per_1m": 0.30
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "id": "8f3bca12-1b12-4f33-8a9d-b4f74950ab99",
+    "farm_id": "11111111-1111-1111-1111-111111111111",
+    "name": "Cà chua bi Cherry Socola",
+    "sku": "XM-DALAT-TOMATO-01",
+    "price": 65000.00
+  },
+  {
+    "id": "9a4cdb23-2c23-4e44-9b0e-c5e85061bc00",
+    "farm_id": "11111111-1111-1111-1111-111111111111",
+    "name": "Dưa lưới Huỳnh Long nhà màng",
+    "sku": "XM-DALAT-MELON-02",
+    "price": 85000.00
+  },
+  {
+    "id": "a15dec34-3d34-4f55-ac1f-d6f96172cd11",
+    "farm_id": "22222222-2222-2222-2222-222222222222",
+    "name": "Bưởi da xanh ruột hồng",
+    "sku": "XM-BENTRE-POMELO-03",
+    "price": 55000.00
+  }
+]
