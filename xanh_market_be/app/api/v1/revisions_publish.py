@@ -5,8 +5,6 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.exceptions import ResourceNotFoundException
-from app.repositories.workflow_repo import WorkflowRepository
 from app.services.workflow_service import WorkflowService
 from app.schemas.common import APIResponse, PaginatedData
 from app.schemas.workflow_schema import (
@@ -31,9 +29,8 @@ def list_revisions(
     run_id: uuid.UUID,
     db: Session = Depends(get_db),
 ):
-    revisions = WorkflowRepository.get_revisions_by_run(db, run_id)
-    data = [ContentRevisionResponse.model_validate(r) for r in revisions]
-    return APIResponse(data=data, message="Lấy danh sách các phiên bản chỉnh sửa thành công")
+    revisions = WorkflowService.list_revisions_by_run(db=db, run_id=run_id)
+    return APIResponse(data=revisions, message="Lấy danh sách các phiên bản chỉnh sửa thành công")
 
 
 @router.post(
@@ -59,38 +56,49 @@ def compare_revisions(
     compare_with: uuid.UUID = Query(..., description="ID của phiên bản cần so sánh cùng"),
     db: Session = Depends(get_db),
 ):
-    result = WorkflowService.compare_revisions(
+    diff_result = WorkflowService.get_revision_diff(
         db=db,
-        revision_id=revision_id,
-        compare_with_id=compare_with,
+        rev_id_1=revision_id,
+        rev_id_2=compare_with,
     )
-    return APIResponse(data=result, message="Tạo diff thành công")
+    return APIResponse(data=diff_result, message="Tính toán độ lệch văn bản thành công")
 
 
-@router.patch("/generation-runs/{run_id}/status", response_model=APIResponse[ApprovalActionResponse])
-def update_approval_status(
+# ================= MODULE 7: APPROVAL & PUBLISHING =================
+@router.post(
+    "/generation-runs/{run_id}/approval",
+    response_model=APIResponse[ApprovalActionResponse],
+)
+def approve_or_reject_run(
     run_id: uuid.UUID,
-    req: ApprovalActionRequest,
+    action_in: ApprovalActionRequest,
     db: Session = Depends(get_db),
 ):
-    result = WorkflowService.update_approval_status(db=db, run_id=run_id, req=req)
-    msg = "Nội dung bài viết đã được phê duyệt" if req.status == "APPROVED" else f"Cập nhật trạng thái sang {req.status}"
+    result = WorkflowService.process_approval(
+        db=db,
+        run_id=run_id,
+        action_in=action_in,
+    )
+    msg = "Phê duyệt bài viết thành công" if action_in.action == "APPROVE" else "Đã từ chối bài viết"
     return APIResponse(data=result, message=msg)
 
 
-# ================= MODULE 7: PUBLISHED POSTS =================
 @router.post(
     "/revisions/{revision_id}/publish",
     response_model=APIResponse[PublishedPostResponse],
     status_code=status.HTTP_201_CREATED,
 )
-def publish_revision(
+def publish_post(
     revision_id: uuid.UUID,
     publish_in: PublishPostCreate,
     db: Session = Depends(get_db),
 ):
-    result = WorkflowService.publish_revision(db=db, revision_id=revision_id, publish_in=publish_in)
-    return APIResponse(data=result, message="Xuất bản bài viết thành công")
+    post = WorkflowService.publish_content(
+        db=db,
+        revision_id=revision_id,
+        publish_in=publish_in,
+    )
+    return APIResponse(data=post, message="Xuất bản bài viết lên kênh thành công")
 
 
 @router.get("/published-posts", response_model=APIResponse[PaginatedData[PublishedPostResponse]])
@@ -102,33 +110,17 @@ def list_published_posts(
     limit: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
-    skip = (page - 1) * limit
-    items, total = WorkflowRepository.list_published_posts(
+    items, total = WorkflowService.list_published_posts(
         db=db,
         channel=channel,
         from_date=from_date,
         to_date=to_date,
-        skip=skip,
+        page=page,
         limit=limit,
     )
-
-    resp_items = []
-    for p in items:
-        resp_items.append(
-            PublishedPostResponse(
-                id=p.id,
-                revision_id=p.revision_id,
-                run_id=p.revision.run_id if p.revision else None,
-                published_channel=p.published_channel,
-                external_post_url=p.external_post_url,
-                published_at=p.published_at,
-                run_status="PUBLISHED",
-            )
-        )
-
     data = PaginatedData[PublishedPostResponse](
         total=total,
-        items=resp_items,
+        items=items,
         page=page,
         limit=limit,
     )

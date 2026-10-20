@@ -4,16 +4,14 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.exceptions import ResourceNotFoundException, ValidationException
-from app.repositories.farm_product_repo import FarmRepository, ProductRepository
 from app.schemas.common import APIResponse, PaginatedData
 from app.schemas.farm_product_schema import (
-    FarmResponse,
     ProductCreate,
     ProductDetailResponse,
     ProductResponse,
     ProductUpdate,
 )
+from app.services.product_service import ProductService
 
 router = APIRouter(prefix="/products", tags=["1. Products"])
 
@@ -26,9 +24,8 @@ def list_products(
     limit: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
-    skip = (page - 1) * limit
-    items, total = ProductRepository.list(
-        db=db, farm_id=farm_id, keyword=keyword, skip=skip, limit=limit
+    items, total = ProductService.list_products(
+        db=db, farm_id=farm_id, keyword=keyword, page=page, limit=limit
     )
     data = PaginatedData[ProductResponse](
         total=total,
@@ -44,17 +41,7 @@ def create_product(
     product_in: ProductCreate,
     db: Session = Depends(get_db),
 ):
-    # Kiểm tra tồn tại của Farm
-    farm = FarmRepository.get_by_id(db, product_in.farm_id)
-    if not farm:
-        raise ResourceNotFoundException("Nông trại", product_in.farm_id)
-
-    # Kiểm tra SKU trùng lặp
-    existing = ProductRepository.get_by_sku(db, product_in.sku)
-    if existing:
-        raise ValidationException(f"Mã SKU '{product_in.sku}' đã tồn tại trong hệ thống")
-
-    product = ProductRepository.create(db=db, product_in=product_in)
+    product = ProductService.create_product(db=db, product_in=product_in)
     return APIResponse(
         data=ProductResponse.model_validate(product),
         message="Thêm sản phẩm mới thành công",
@@ -66,22 +53,7 @@ def get_product(
     product_id: uuid.UUID,
     db: Session = Depends(get_db),
 ):
-    product = ProductRepository.get_by_id(db=db, product_id=product_id)
-    if not product:
-        raise ResourceNotFoundException("Sản phẩm", product_id)
-
-    total_evidences = ProductRepository.count_evidences(db=db, product_id=product_id)
-    farm_resp = FarmResponse.model_validate(product.farm) if product.farm else None
-
-    detail_data = ProductDetailResponse(
-        id=product.id,
-        farm_id=product.farm_id,
-        name=product.name,
-        sku=product.sku,
-        price=product.price,
-        farm=farm_resp,
-        total_evidences=total_evidences,
-    )
+    detail_data = ProductService.get_product_detail(db=db, product_id=product_id)
     return APIResponse(data=detail_data)
 
 
@@ -91,22 +63,13 @@ def update_product(
     product_in: ProductUpdate,
     db: Session = Depends(get_db),
 ):
-    product = ProductRepository.get_by_id(db=db, product_id=product_id)
-    if not product:
-        raise ResourceNotFoundException("Sản phẩm", product_id)
-
-    if product_in.farm_id:
-        farm = FarmRepository.get_by_id(db, product_in.farm_id)
-        if not farm:
-            raise ResourceNotFoundException("Nông trại", product_in.farm_id)
-
-    if product_in.sku and product_in.sku != product.sku:
-        existing = ProductRepository.get_by_sku(db, product_in.sku)
-        if existing:
-            raise ValidationException(f"Mã SKU '{product_in.sku}' đã được sử dụng")
-
-    updated = ProductRepository.update(db=db, db_product=product, product_in=product_in)
-    return APIResponse(data=ProductResponse.model_validate(updated), message="Cập nhật sản phẩm thành công")
+    updated = ProductService.update_product(
+        db=db, product_id=product_id, product_in=product_in
+    )
+    return APIResponse(
+        data=ProductResponse.model_validate(updated),
+        message="Cập nhật sản phẩm thành công",
+    )
 
 
 @router.delete("/{product_id}", response_model=APIResponse[dict])
@@ -114,8 +77,5 @@ def delete_product(
     product_id: uuid.UUID,
     db: Session = Depends(get_db),
 ):
-    product = ProductRepository.get_by_id(db=db, product_id=product_id)
-    if not product:
-        raise ResourceNotFoundException("Sản phẩm", product_id)
-    ProductRepository.delete(db=db, db_product=product)
+    ProductService.delete_product(db=db, product_id=product_id)
     return APIResponse(data={"id": str(product_id)}, message="Xóa sản phẩm thành công")

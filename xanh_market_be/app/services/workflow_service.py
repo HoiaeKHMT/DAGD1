@@ -1,5 +1,6 @@
 import uuid
-from typing import Optional
+from datetime import datetime
+from typing import List, Optional, Tuple
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import AppException, ResourceNotFoundException
@@ -156,3 +157,49 @@ class WorkflowService:
             published_at=db_post.published_at,
             run_status="PUBLISHED",
         )
+
+    @classmethod
+    def list_revisions_by_run(
+        cls, db: Session, run_id: uuid.UUID
+    ) -> List[ContentRevisionResponse]:
+        run = GenerationRepository.get_run_by_id(db, run_id)
+        if not run:
+            raise ResourceNotFoundException("Lượt sinh nội dung (Generation Run)", run_id)
+
+        revisions = WorkflowRepository.get_revisions_by_run(db, run_id)
+        return [ContentRevisionResponse.model_validate(r) for r in revisions]
+
+    @classmethod
+    def list_published_posts(
+        cls,
+        db: Session,
+        channel: Optional[str] = None,
+        from_date: Optional[datetime] = None,
+        to_date: Optional[datetime] = None,
+        page: int = 1,
+        limit: int = 20,
+    ) -> Tuple[List[PublishedPostResponse], int]:
+        skip = (page - 1) * limit
+        items, total = WorkflowRepository.list_published_posts(
+            db=db,
+            channel=channel,
+            from_date=from_date,
+            to_date=to_date,
+            skip=skip,
+            limit=limit,
+        )
+
+        resp_items = []
+        for p in items:
+            resp_items.append(
+                PublishedPostResponse(
+                    id=p.id,
+                    revision_id=p.revision_id,
+                    run_id=p.revision.run_id if p.revision else None,
+                    published_channel=p.published_channel,
+                    external_post_url=p.external_post_url,
+                    published_at=p.published_at,
+                    run_status="PUBLISHED",
+                )
+            )
+        return resp_items, total

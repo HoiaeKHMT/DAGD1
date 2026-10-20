@@ -3,7 +3,7 @@ from fastapi import HTTPException, status
 
 
 class AppException(HTTPException):
-    """Lớp Exception cơ sở cho các lỗi nghiệp vụ của hệ thống (khớp chuẩn API_SPECIFICATION.md)."""
+    """Lớp Exception cơ sở cho các lỗi nghiệp vụ của hệ thống."""
 
     def __init__(
         self,
@@ -21,7 +21,7 @@ class AppException(HTTPException):
             },
         )
         self.code = code
-        self.error_code = code  # Alias để hỗ trợ tương thích ngược
+        self.error_code = code
         self.message = message
         self.details = details or []
 

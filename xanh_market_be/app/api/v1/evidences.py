@@ -5,15 +5,13 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.exceptions import ResourceNotFoundException
-from app.repositories.farm_product_repo import ProductRepository
-from app.repositories.evidence_repo import EvidenceRepository
 from app.schemas.common import APIResponse, PaginatedData
 from app.schemas.evidence_schema import (
     EvidenceItemCreate,
     EvidenceItemResponse,
     EvidenceItemUpdate,
 )
+from app.services.evidence_service import EvidenceService
 
 router = APIRouter(tags=["2. Evidence Items"])
 
@@ -31,18 +29,13 @@ def list_product_evidences(
     limit: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
-    product = ProductRepository.get_by_id(db, product_id)
-    if not product:
-        raise ResourceNotFoundException("Sản phẩm", product_id)
-
-    skip = (page - 1) * limit
-    items, total = EvidenceRepository.list_by_product(
+    items, total = EvidenceService.list_by_product(
         db=db,
         product_id=product_id,
         evidence_type=evidence_type,
         from_date=from_date,
         to_date=to_date,
-        skip=skip,
+        page=page,
         limit=limit,
     )
     data = PaginatedData[EvidenceItemResponse](
@@ -64,11 +57,9 @@ def create_evidence(
     evidence_in: EvidenceItemCreate,
     db: Session = Depends(get_db),
 ):
-    product = ProductRepository.get_by_id(db, product_id)
-    if not product:
-        raise ResourceNotFoundException("Sản phẩm", product_id)
-
-    evidence = EvidenceRepository.create(db=db, product_id=product_id, evidence_in=evidence_in)
+    evidence = EvidenceService.create_evidence(
+        db=db, product_id=product_id, evidence_in=evidence_in
+    )
     return APIResponse(
         data=EvidenceItemResponse.model_validate(evidence),
         message="Thêm bằng chứng mới thành công",
@@ -80,9 +71,7 @@ def get_evidence(
     evidence_id: uuid.UUID,
     db: Session = Depends(get_db),
 ):
-    evidence = EvidenceRepository.get_by_id(db, evidence_id)
-    if not evidence:
-        raise ResourceNotFoundException("Bằng chứng nguồn", evidence_id)
+    evidence = EvidenceService.get_evidence_by_id(db=db, evidence_id=evidence_id)
     return APIResponse(data=EvidenceItemResponse.model_validate(evidence))
 
 
@@ -92,11 +81,9 @@ def update_evidence(
     evidence_in: EvidenceItemUpdate,
     db: Session = Depends(get_db),
 ):
-    evidence = EvidenceRepository.get_by_id(db, evidence_id)
-    if not evidence:
-        raise ResourceNotFoundException("Bằng chứng nguồn", evidence_id)
-
-    updated = EvidenceRepository.update(db=db, db_evidence=evidence, evidence_in=evidence_in)
+    updated = EvidenceService.update_evidence(
+        db=db, evidence_id=evidence_id, evidence_in=evidence_in
+    )
     return APIResponse(
         data=EvidenceItemResponse.model_validate(updated),
         message="Cập nhật bằng chứng thành công",
@@ -108,9 +95,5 @@ def delete_evidence(
     evidence_id: uuid.UUID,
     db: Session = Depends(get_db),
 ):
-    evidence = EvidenceRepository.get_by_id(db, evidence_id)
-    if not evidence:
-        raise ResourceNotFoundException("Bằng chứng nguồn", evidence_id)
-
-    EvidenceRepository.delete(db, evidence)
+    EvidenceService.delete_evidence(db=db, evidence_id=evidence_id)
     return APIResponse(data={"id": str(evidence_id)}, message="Xóa bằng chứng thành công")

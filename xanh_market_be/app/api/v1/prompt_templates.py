@@ -4,14 +4,13 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.exceptions import ResourceNotFoundException
-from app.repositories.ai_config_repo import PromptTemplateRepository
 from app.schemas.common import APIResponse
 from app.schemas.ai_config_schema import (
     PromptTemplateCreate,
     PromptTemplateResponse,
     PromptTemplateUpdate,
 )
+from app.services.ai_config_service import PromptTemplateService
 
 router = APIRouter(prefix="/prompt-templates", tags=["4. Prompt Templates"])
 
@@ -21,7 +20,7 @@ def list_prompt_templates(
     target_channel: Optional[str] = Query(None, description="Lọc theo kênh: facebook, website, tiktok_script..."),
     db: Session = Depends(get_db),
 ):
-    templates = PromptTemplateRepository.list(db=db, target_channel=target_channel)
+    templates = PromptTemplateService.list_templates(db=db, target_channel=target_channel)
     data = [PromptTemplateResponse.model_validate(t) for t in templates]
     return APIResponse(data=data, message="Lấy danh sách prompt template thành công")
 
@@ -31,7 +30,7 @@ def create_prompt_template(
     template_in: PromptTemplateCreate,
     db: Session = Depends(get_db),
 ):
-    template = PromptTemplateRepository.create(db=db, template_in=template_in)
+    template = PromptTemplateService.create_template(db=db, template_in=template_in)
     return APIResponse(
         data=PromptTemplateResponse.model_validate(template),
         message="Thêm mẫu prompt thành công",
@@ -43,9 +42,7 @@ def get_prompt_template(
     template_id: uuid.UUID,
     db: Session = Depends(get_db),
 ):
-    template = PromptTemplateRepository.get_by_id(db=db, template_id=template_id)
-    if not template:
-        raise ResourceNotFoundException("Mẫu câu lệnh (Prompt Template)", template_id)
+    template = PromptTemplateService.get_template_by_id(db=db, template_id=template_id)
     return APIResponse(data=PromptTemplateResponse.model_validate(template))
 
 
@@ -55,11 +52,9 @@ def update_prompt_template(
     template_in: PromptTemplateUpdate,
     db: Session = Depends(get_db),
 ):
-    template = PromptTemplateRepository.get_by_id(db=db, template_id=template_id)
-    if not template:
-        raise ResourceNotFoundException("Mẫu câu lệnh (Prompt Template)", template_id)
-
-    updated = PromptTemplateRepository.update(db=db, db_template=template, template_in=template_in)
+    updated = PromptTemplateService.update_template(
+        db=db, template_id=template_id, template_in=template_in
+    )
     return APIResponse(
         data=PromptTemplateResponse.model_validate(updated),
         message="Cập nhật mẫu prompt thành công",
@@ -71,9 +66,5 @@ def delete_prompt_template(
     template_id: uuid.UUID,
     db: Session = Depends(get_db),
 ):
-    template = PromptTemplateRepository.get_by_id(db=db, template_id=template_id)
-    if not template:
-        raise ResourceNotFoundException("Mẫu câu lệnh (Prompt Template)", template_id)
-
-    PromptTemplateRepository.delete(db=db, db_template=template)
+    PromptTemplateService.delete_template(db=db, template_id=template_id)
     return APIResponse(data={"id": str(template_id)}, message="Xóa mẫu prompt thành công")

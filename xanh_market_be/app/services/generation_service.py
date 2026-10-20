@@ -1,5 +1,6 @@
 import uuid
-from typing import List, Optional
+from datetime import datetime
+from typing import List, Optional, Tuple
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import (
@@ -181,3 +182,98 @@ class GenerationService:
             total_models=len(runs_result),
             runs=runs_result,
         )
+
+    @classmethod
+    def get_run_detail(cls, db: Session, run_id: uuid.UUID) -> GenerationRunResponse:
+        run = GenerationRepository.get_run_by_id(db=db, run_id=run_id)
+        if not run:
+            raise ResourceNotFoundException("Lượt sinh nội dung (Generation Run)", run_id)
+
+        claims_resp = []
+        if run.grounded_claims and isinstance(run.grounded_claims, list):
+            for c in run.grounded_claims:
+                claims_resp.append(
+                    GroundedClaimItem(
+                        claim=c.get("claim", ""),
+                        evidence_id=uuid.UUID(c["evidence_id"]) if c.get("evidence_id") else None,
+                        is_verified=c.get("is_verified", False),
+                        confidence=c.get("confidence", 0.0),
+                    )
+                )
+
+        evidences_resp = [
+            RunEvidenceItem(evidence_id=re.evidence_id, is_cited=re.is_cited)
+            for re in run.run_evidences
+        ]
+        initial_rev_id = run.revisions[0].id if run.revisions else None
+
+        return GenerationRunResponse(
+            run_id=run.id,
+            product_id=run.product_id,
+            model_id=run.model_id,
+            template_id=run.template_id,
+            compiled_prompt=run.compiled_prompt,
+            generated_text=run.generated_text,
+            grounded_claims=claims_resp,
+            factuality_score=run.factuality_score,
+            latency_ms=run.latency_ms,
+            prompt_tokens=run.prompt_tokens,
+            completion_tokens=run.completion_tokens,
+            estimated_cost=run.estimated_cost,
+            status=run.status,
+            created_at=run.created_at,
+            evidences=evidences_resp,
+            initial_revision_id=initial_rev_id,
+        )
+
+    @classmethod
+    def list_runs_paginated(
+        cls,
+        db: Session,
+        product_id: Optional[uuid.UUID] = None,
+        model_id: Optional[uuid.UUID] = None,
+        status: Optional[str] = None,
+        from_date: Optional[datetime] = None,
+        to_date: Optional[datetime] = None,
+        page: int = 1,
+        limit: int = 20,
+    ) -> Tuple[List[GenerationRunResponse], int]:
+        skip = (page - 1) * limit
+        items, total = GenerationRepository.list_runs(
+            db=db,
+            product_id=product_id,
+            model_id=model_id,
+            status=status,
+            from_date=from_date,
+            to_date=to_date,
+            skip=skip,
+            limit=limit,
+        )
+
+        resp_items = []
+        for run in items:
+            evidences_resp = [
+                RunEvidenceItem(evidence_id=re.evidence_id, is_cited=re.is_cited)
+                for re in run.run_evidences
+            ]
+            resp_items.append(
+                GenerationRunResponse(
+                    run_id=run.id,
+                    product_id=run.product_id,
+                    model_id=run.model_id,
+                    template_id=run.template_id,
+                    compiled_prompt=run.compiled_prompt,
+                    generated_text=run.generated_text,
+                    grounded_claims=[],
+                    factuality_score=run.factuality_score,
+                    latency_ms=run.latency_ms,
+                    prompt_tokens=run.prompt_tokens,
+                    completion_tokens=run.completion_tokens,
+                    estimated_cost=run.estimated_cost,
+                    status=run.status,
+                    created_at=run.created_at,
+                    evidences=evidences_resp,
+                    initial_revision_id=run.revisions[0].id if run.revisions else None,
+                )
+            )
+        return resp_items, total
