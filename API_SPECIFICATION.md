@@ -118,6 +118,7 @@ Quản lý các nguồn thông tin xác thực để đưa vào prompt context (
       {
         "id": "e4eaaaf2-d142-11e1-b3e4-080027620cdd",
         "product_id": "8f3bca12-1b12-4f33-8a9d-b4f74950ab99",
+        "batch_code": "BATCH-20261015-01",
         "evidence_type": "iot_sensor",
         "recorded_at": "2026-10-15T08:30:00Z",
         "title": "Chỉ số vi khí hậu nhà màng ngày 15/10",
@@ -131,12 +132,12 @@ Quản lý các nguồn thông tin xác thực để đưa vào prompt context (
       {
         "id": "f5fbbbf3-d142-11e1-b3e4-080027620cde",
         "product_id": "8f3bca12-1b12-4f33-8a9d-b4f74950ab99",
+        "batch_code": "BATCH-20261017-01",
         "evidence_type": "harvest_event",
         "recorded_at": "2026-10-17T06:00:00Z",
         "title": "Thu hoạch lứa đầu tiên vụ Đông",
         "content_text": "Thu hái thủ công sáng sớm lúc 6h00, phân loại loại 1 tại vườn, đóng gói hộp giấy thân thiện môi trường.",
         "metadata": {
-          "batch_code": "BATCH-20261017-01",
           "yield_kg": 250
         }
       }
@@ -145,11 +146,13 @@ Quản lý các nguồn thông tin xác thực để đưa vào prompt context (
 }
 ```
 
-#### 2.2. Thêm bằng chứng mới
-- **Endpoint:** `POST /products/{product_id}/evidences`
-- **Request Body:**
+#### 2.2. Thêm bằng chứng mới (Đơn lẻ & Hàng loạt)
+- **Endpoint thêm đơn lẻ:** `POST /products/{product_id}/evidences`
+- **Endpoint thêm hàng loạt (Batch):** `POST /products/{product_id}/evidences/batch`
+- **Request Body đơn lẻ:**
 ```json
 {
+  "batch_code": "BATCH-20261014-01",
   "evidence_type": "cultivation_diary",
   "recorded_at": "2026-10-14T14:00:00Z",
   "title": "Bón phân hữu cơ trùn quế đợt cuối",
@@ -158,6 +161,29 @@ Quản lý các nguồn thông tin xác thực để đưa vào prompt context (
     "supervisor": "Kỹ sư Nguyễn Văn A",
     "fertilizer_type": "Organic Vermicompost"
   }
+}
+```
+- **Request Body hàng loạt:**
+```json
+{
+  "evidences": [
+    {
+      "batch_code": "BATCH-20261014-01",
+      "evidence_type": "cultivation_diary",
+      "recorded_at": "2026-10-14T14:00:00Z",
+      "title": "Bón phân hữu cơ trùn quế đợt cuối",
+      "content_text": "Sử dụng hoàn toàn phân trùn quế vi sinh tự ủ...",
+      "metadata": { "supervisor": "Kỹ sư Nguyễn Văn A" }
+    },
+    {
+      "batch_code": "BATCH-20261015-01",
+      "evidence_type": "iot_sensor",
+      "recorded_at": "2026-10-15T08:30:00Z",
+      "title": "Chỉ số vi khí hậu nhà màng ngày 15/10",
+      "content_text": "Nhiệt độ 22.5°C, độ ẩm 75%, brix 9.2%...",
+      "metadata": { "brix": 9.2 }
+    }
+  ]
 }
 ```
 
@@ -231,6 +257,7 @@ Quản lý các mẫu prompt được thiết kế theo văn phong và kênh ph�
 ```json
 {
   "title": "Bài viết truyền thông Facebook - Tập trung minh chứng canh tác",
+  "version": "1.0.0",
   "target_channel": "facebook",
   "system_prompt": "Bạn là chuyên gia truyền thông nông sản sạch cho Xanh Market. Chỉ sử dụng thông tin có trong phần BẰNG CHỨNG để viết bài. Không phóng đại, không bịa đặt số liệu.",
   "prompt_template": "Viết bài Facebook hấp dẫn cho sản phẩm: {{product_name}} của {{farm_name}}.\nCác bằng chứng xác thực thu thập được:\n{{evidence_list}}\n\nYêu cầu cấu trúc:\n1. Tiêu đề lôi cuốn có emoji nông sản.\n2. Nội dung chính: Nhấn mạnh quá trình chăm sóc dựa trên các bằng chứng cụ thể trên.\n3. Trích dẫn rõ ràng số liệu (độ ngọt, thời gian thu hoạch, tiêu chuẩn).\n4. Lời kêu gọi hành động (CTA) mua hàng tại Xanh Market."
@@ -286,6 +313,11 @@ Quản lý các mẫu prompt được thiết kế theo văn phong và kênh ph�
     "product_id": "8f3bca12-1b12-4f33-8a9d-b4f74950ab99",
     "model_id": "11111111-aaaa-bbbb-cccc-000000000001",
     "template_id": "33333333-aaaa-bbbb-cccc-000000000003",
+    "parameters": {
+      "temperature": 0.4,
+      "top_p": 0.9,
+      "max_tokens": 1000
+    },
     "compiled_prompt": "Viết bài Facebook hấp dẫn cho sản phẩm: Cà chua bi Cherry Socola...",
     "generated_text": "🍅 Vị ngọt đậm đà từ tâm huyết nhà màng Đà Lạt!\nSáng sớm nay lúc 6h00, lứa Cà chua bi Cherry Socola đầu tiên vụ Đông của Nông trại Xanh Đà Lạt đã chính thức được thu hoạch thủ công...",
     "grounded_claims": [
@@ -307,6 +339,8 @@ Quản lý các mẫu prompt được thiết kế theo văn phong và kênh ph�
     "prompt_tokens": 420,
     "completion_tokens": 285,
     "estimated_cost": 0.00,
+    "reviewer": null,
+    "review_notes": null,
     "status": "DRAFT",
     "created_at": "2026-10-18T10:15:30Z",
     "evidences": [
@@ -491,6 +525,8 @@ Phục vụ cơ chế **Human-in-the-loop**: Operator duyệt và sửa draft do
   "data": {
     "run_id": "99999999-bbbb-cccc-dddd-000000000009",
     "status": "APPROVED",
+    "reviewer": "manager_huong",
+    "review_notes": "Đã đối chiếu thông tin brix 9.2% và giờ thu hoạch, nội dung đạt chuẩn truyền thông.",
     "updated_at": "2026-10-18T10:25:00Z"
   },
   "message": "Nội dung bài viết đã được phê duyệt"
@@ -502,10 +538,12 @@ Phục vụ cơ chế **Human-in-the-loop**: Operator duyệt và sửa draft do
 ### MODULE 7: XUẤT BẢN ĐA KÊNH (PUBLISHED POSTS)
 Quản lý việc xuất bản phiên bản đã được duyệt (`revision_id`) lên các nền tảng mạng xã hội hoặc kênh tiếp thị.
 
+> **Quy ước quan hệ nghiệp vụ ($1 \to N$):** Một phiên bản nội dung đã được phê duyệt (`CONTENT_REVISIONS`) có thể được xuất bản nhiều lần lên các kênh khác nhau (`facebook_fanpage`, `website_cms`, `zalo_oa`...) và lưu vết đường dẫn công bố thực tế tương ứng.
+
 #### 7.1. Xuất bản bài viết (Publish Post)
 - **Endpoint:** `POST /revisions/{revision_id}/publish`
 - **Mô tả:** Xuất bản phiên bản được chỉ định. Hệ thống sẽ:
-  1. Kiểm tra bài viết đã được duyệt (`status == "APPROVED"`) trước khi xuất bản.
+  1. Kiểm tra bài viết đã được duyệt (`status == "APPROVED"` hoặc đang ở `PUBLISHED` khi đăng thêm kênh tiếp theo) trước khi xuất bản.
   2. Tạo bản ghi mới trong bảng `PUBLISHED_POSTS`.
   3. Tự động đồng bộ cập nhật `status` của `GENERATION_RUNS` tương ứng sang **`PUBLISHED`**.
 
@@ -609,16 +647,17 @@ Cung cấp dữ liệu phục vụ nghiên cứu theo tiêu chí: **Quality (Fac
 
 ---
 
-## 5. MÔ HÌNH DỮ LIỆU ĐỐI ỨNG (MAPPING VỚI THIẾT KẾ ERD)
+## 5. MÔ HÌNH DỮ LIỆU ĐỐI ỨNG (MAPPING VỚI THIẾT KẾ ERD & USE CASE)
 
-| Entity trong ERD | Bảng Database | API Resource tương ứng |
-| :--- | :--- | :--- |
-| **FARMS** | `farms` | `/api/v1/farms` |
-| **PRODUCTS** | `products` | `/api/v1/products` |
-| **EVIDENCE_ITEMS** | `evidence_items` | `/api/v1/products/{id}/evidences`, `/api/v1/evidences` |
-| **PROMPT_TEMPLATES**| `prompt_templates` | `/api/v1/prompt-templates` |
-| **AI_MODELS** | `ai_models` | `/api/v1/ai-models` |
-| **GENERATION_RUNS** | `generation_runs` | `/api/v1/generation-runs` |
-| **RUN_EVIDENCES** | `run_evidences` | Nhúng trong body và response của `/api/v1/generation-runs` |
-| **CONTENT_REVISIONS**| `content_revisions` | `/api/v1/generation-runs/{run_id}/revisions`, `/api/v1/revisions` |
-| **PUBLISHED_POSTS** | `published_posts` | `/api/v1/revisions/{id}/publish`, `/api/v1/published-posts` |
+| Entity trong ERD | Bảng Database | Thuộc tính mới bổ sung | Use Case tương ứng | API Resource tương ứng |
+| :--- | :--- | :--- | :--- | :--- |
+| **FARMS** | `farms` | `id`, `name`, `location`, `standards` | UC-01: Quản lý Nông trại | `/api/v1/farms` |
+| **PRODUCTS** | `products` | `id`, `farm_id`, `name`, `sku`, `price` | UC-02: Quản lý Sản phẩm | `/api/v1/products` |
+| **EVIDENCE_ITEMS** | `evidence_items` | **`batch_code`** (Mã lô/đợt thu hoạch) | UC-03: Quản lý Bằng chứng | `/api/v1/products/{id}/evidences`, `/api/v1/evidences` |
+| **PROMPT_TEMPLATES**| `prompt_templates` | **`version`** (Phiên bản câu lệnh: 1.0.0...) | UC-04: Cấu hình Prompt | `/api/v1/prompt-templates` |
+| **AI_MODELS** | `ai_models` | `model_code`, `provider`, `is_local`, `costs` | UC-04: Cấu hình Mô hình | `/api/v1/ai-models` |
+| **GENERATION_RUNS** | `generation_runs` | **`parameters`** ($\theta$), **`reviewer`**, **`review_notes`** | UC-05: Sinh đơn lẻ, UC-06: Batch Compare, UC-08: Duyệt bài | `/api/v1/generation-runs`, `/api/v1/generation-runs/{id}/status` |
+| **RUN_EVIDENCES** | `run_evidences` | `run_id`, `evidence_id`, `is_cited` | UC-05: Gắn nhãn bằng chứng | Nhúng trong body và response của `/api/v1/generation-runs` |
+| **CONTENT_REVISIONS**| `content_revisions` | `version_no`, `edit_distance`, `edit_ratio` | UC-07: Biên tập (Human-in-the-loop) | `/api/v1/generation-runs/{run_id}/revisions`, `/api/v1/revisions` |
+| **PUBLISHED_POSTS** | `published_posts` | **Quan hệ $1 \to N$ từ Revisions** | UC-09: Xuất bản đa kênh | `/api/v1/revisions/{id}/publish`, `/api/v1/published-posts` |
+| **BENCHMARK DATA** | *Tổng hợp CSDL* | $\text{Quality} \times \text{Latency} \times \text{Cost} \times \text{Edit Burden}$ | UC-10: Thống kê & Xuất Dataset | `/api/v1/analytics/model-benchmarks`, `/api/v1/analytics/export-dataset` |

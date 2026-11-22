@@ -114,6 +114,7 @@ def seed_database():
                 evi = EvidenceItem(
                     id=eid,
                     product_id=uuid.UUID(e["product_id"]),
+                    batch_code=e.get("batch_code"),
                     evidence_type=e["evidence_type"],
                     recorded_at=datetime.fromisoformat(e["recorded_at"].replace("Z", "+00:00")),
                     title=e["title"],
@@ -149,6 +150,7 @@ def seed_database():
                 tpl = PromptTemplate(
                     id=tid,
                     title=t["title"],
+                    version=t.get("version", "1.0.0"),
                     target_channel=t["target_channel"],
                     system_prompt=t["system_prompt"],
                     prompt_template=t["prompt_template"],
@@ -165,6 +167,7 @@ def seed_database():
                 product_id=uuid.UUID("8f3bca12-1b12-4f33-8a9d-b4f74950ab99"),
                 model_id=uuid.UUID("11111111-aaaa-bbbb-cccc-000000000001"),  # Qwen2.5 Local
                 template_id=uuid.UUID("44444444-aaaa-bbbb-cccc-000000000004"),
+                parameters={"temperature": 0.4, "max_tokens": 1000},
                 compiled_prompt="Viết bài cho Cà chua bi Cherry Socola...",
                 generated_text="🍅 Vị ngọt đậm đà từ tâm huyết nhà màng Đà Lạt!\nSáng sớm nay lúc 6h00, lứa Cà chua bi Cherry Socola đầu tiên vụ Đông của Nông trại Xanh Đà Lạt đã chính thức được thu hoạch thủ công. Từng quả đạt độ ngọt Brix 9.2%.",
                 grounded_claims=[
@@ -176,6 +179,8 @@ def seed_database():
                 prompt_tokens=420,
                 completion_tokens=260,
                 estimated_cost=Decimal("0.00"),
+                reviewer="manager_huong",
+                review_notes="Đã đối chiếu thông tin brix 9.2% và giờ thu hoạch, nội dung đạt chuẩn truyền thông.",
                 status="PUBLISHED",
                 created_at=datetime(2026, 10, 15, 10, 0, tzinfo=timezone.utc),
             )

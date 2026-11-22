@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List, Optional, Tuple
 from sqlalchemy.orm import Session
 
@@ -56,7 +56,8 @@ class WorkflowService:
         )
 
         # Tự động cập nhật trạng thái vòng đời bài viết sang IN_REVIEW
-        if run.status == "DRAFT":
+        # Nếu bài đang ở DRAFT, APPROVED hay REJECTED mà có biên tập mới thì đều phải duyệt lại
+        if run.status != "IN_REVIEW":
             GenerationRepository.update_status(db, run, "IN_REVIEW")
 
         return ContentRevisionResponse(
@@ -111,11 +112,19 @@ class WorkflowService:
         if not run:
             raise ResourceNotFoundException("Lượt sinh nội dung (Generation Run)", run_id)
 
-        updated_run = GenerationRepository.update_status(db, run, req.status)
+        updated_run = GenerationRepository.update_status(
+            db=db,
+            db_run=run,
+            new_status=req.status,
+            reviewer=req.reviewer,
+            review_notes=req.review_notes,
+        )
         return ApprovalActionResponse(
             run_id=updated_run.id,
             status=updated_run.status,
-            updated_at=updated_run.created_at,
+            reviewer=updated_run.reviewer,
+            review_notes=updated_run.review_notes,
+            updated_at=datetime.now(timezone.utc),
         )
 
     @classmethod
@@ -130,8 +139,8 @@ class WorkflowService:
             raise ResourceNotFoundException("Phiên bản chỉnh sửa (Revision)", revision_id)
 
         run = revision.generation_run
-        # Kiểm tra điều kiện duyệt bài
-        if run.status != "APPROVED":
+        # Kiểm tra điều kiện duyệt bài (cho phép xuất bản nhiều lần lên nhiều kênh nếu đã APPROVED hoặc PUBLISHED)
+        if run.status not in ("APPROVED", "PUBLISHED"):
             raise AppException(
                 status_code=400,
                 code="INVALID_POST_STATUS",

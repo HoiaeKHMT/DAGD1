@@ -1,13 +1,20 @@
 import uuid
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 # ================= CONTENT REVISION SCHEMAS =================
 class ContentRevisionCreate(BaseModel):
     edited_content: str = Field(..., description="Nội dung bài viết sau khi Operator biên tập lại")
     updated_by: str = Field("operator", max_length=100, description="Tên định danh người chỉnh sửa")
+
+    @field_validator("edited_content")
+    @classmethod
+    def validate_not_empty(cls, v: str) -> str:
+        if not v or not v.strip():
+            raise ValueError("Nội dung biên tập không được để trống hoặc chỉ chứa khoảng trắng")
+        return v
 
 
 class ContentRevisionResponse(BaseModel):
@@ -43,6 +50,8 @@ class ApprovalActionRequest(BaseModel):
 class ApprovalActionResponse(BaseModel):
     run_id: uuid.UUID
     status: str
+    reviewer: Optional[str] = None
+    review_notes: Optional[str] = None
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

@@ -1,3 +1,4 @@
+from typing import Optional
 import re
 import uuid
 from typing import Any, Dict, List, Set, Tuple
@@ -27,15 +28,10 @@ class FactualityEvaluator:
         if not evidences:
             return [], 0.5, {}
 
-        # 1. Trích xuất các câu mang thông tin định lượng hoặc khẳng định chất lượng làm Claims
-        raw_sentences = [
-            s.strip()
-            for s in re.split(r"[.\n!?]", generated_text)
-            if len(s.strip()) > 20 and not s.strip().startswith("#")
-        ]
-
-        if not raw_sentences:
-            raw_sentences = [generated_text.strip()]
+        # 1. Trích xuất các câu thông minh 
+        candidate_sentences = cls._extract_candidate_claims(generated_text)
+        if not candidate_sentences:
+            candidate_sentences = [generated_text.strip()[:200]]
 
         # 2. Xây dựng chỉ mục dữ liệu bằng chứng nguồn (Evidence Index)
         evidence_index = cls._build_evidence_index(evidences)
@@ -44,17 +40,25 @@ class FactualityEvaluator:
         cited_evidence_ids: Set[uuid.UUID] = set()
         verified_count = 0
 
-        # Lấy tối đa 8 câu đặc trưng nhất để đánh giá
-        candidate_sentences = raw_sentences[:8]
-
         for sentence in candidate_sentences:
             claim_info = cls._verify_claim(sentence, evidence_index)
             matched_evi_id = claim_info["evidence_id"]
 
+            # Xác định nhãn kiểm chứng học thuật (Verification Label) theo Báo cáo ĐACN
             if claim_info["is_verified"]:
                 verified_count += 1
+                verification_label = "SUPPORTED"
                 if matched_evi_id:
                     cited_evidence_ids.add(matched_evi_id)
+            else:
+                if matched_evi_id:
+                    # Có đối chiếu với bằng chứng nhưng thông số mâu thuẫn
+                    verification_label = "CONTRADICTED"
+                elif any(char.isdigit() for char in sentence):
+                    # Chứa số liệu kỹ thuật nhưng không tìm thấy bằng chứng nguồn nào khớp
+                    verification_label = "INSUFFICIENT_EVIDENCE"
+                else:
+                    verification_label = "NON_VERIFIABLE"
 
             grounded_claims.append(
                 {
@@ -62,23 +66,62 @@ class FactualityEvaluator:
                     "evidence_id": str(matched_evi_id) if matched_evi_id else None,
                     "is_verified": claim_info["is_verified"],
                     "confidence": claim_info["confidence"],
+                    "verification_label": verification_label,
                 }
             )
 
-        total_claims = len(grounded_claims)
-        factuality_score = (
-            round(verified_count / total_claims, 3) if total_claims > 0 else 0.85
-        )
+        # Tính Factuality Score dựa trên tỷ lệ các mệnh đề có số liệu/thông tin kiểm chứng được xác thực
+        factual_claims_count = sum(1 for c in grounded_claims if any(char.isdigit() for char in c["claim"]))
+        if factual_claims_count > 0:
+            factuality_score = min(round(verified_count / factual_claims_count, 3), 1.0)
+        else:
+            total_claims = len(grounded_claims)
+            factuality_score = round(verified_count / total_claims, 3) if total_claims > 0 else 0.85
 
         # Đánh dấu những bằng chứng nào đã được model trích dẫn vào bài viết
         citation_map = {
             evi.id: (evi.id in cited_evidence_ids) for evi in evidences
         }
-        # Đảm bảo nếu tất cả bằng chứng đều được đưa vào prompt, ít nhất các bằng chứng được nhắc tới có is_cited=True
+        # Đảm bảo nếu bằng chứng đã được đưa vào prompt và có trích dẫn
         if not any(citation_map.values()) and evidences:
             citation_map[evidences[0].id] = True
 
         return grounded_claims, factuality_score, citation_map
+
+    @classmethod
+    def _extract_candidate_claims(cls, text: str) -> List[str]:
+        """
+        Trích xuất các câu mang tính khẳng định (Claims).
+        Ưu tiên các câu chứa số liệu (nhiệt độ, độ Brix, ngày giờ, sản lượng) và khẳng định chất lượng.
+        Không cắt vụn số thập phân (như 22.5 hoặc 9.2).
+        """
+        lines = [line.strip() for line in text.split("\n") if line.strip()]
+        all_sentences = []
+
+        for line in lines:
+            # Bỏ qua dòng hashtag và đường phân cách markdown
+            if line.startswith("#") or line.startswith("---") or line.startswith("==="):
+                continue
+            # Bỏ qua các dòng thuần kêu gọi mua hàng (CTA)
+            if any(cta in line.lower() for cta in ["đặt hàng ngay", "nhắn tin trực tiếp", "inbox ngay"]):
+                continue
+
+            # Tách câu theo dấu chấm ngắt câu hợp lệ hoặc dấu cảm/hỏi (tránh tách số thập phân 22.5, 9.2)
+            parts = re.split(r"(?<=[a-zA-Zà-ỹÀ-Ỹ\)])\.\s+|(?<=[!?])\s+", line)
+            for p in parts:
+                clean = re.sub(r"^[*\-•\s]+", "", p).strip()
+                clean = re.sub(r"[*_~`]", "", clean)  # Bỏ định dạng markdown bold/italic
+                # Loại bỏ các tiêu đề phân mục ngắn
+                if len(clean) > 20 and not clean.endswith(":"):
+                    all_sentences.append(clean)
+
+        # Ưu tiên câu chứa số liệu đo lường kỹ thuật (Factual Claims)
+        factual_claims = [s for s in all_sentences if re.search(r"\d+", s)]
+        descriptive_claims = [s for s in all_sentences if not re.search(r"\d+", s)]
+
+        # Lấy tối đa 10 câu tiêu biểu nhất (ưu tiên Factual Claims trước)
+        candidates = factual_claims + descriptive_claims[:max(0, 10 - len(factual_claims))]
+        return candidates[:10]
 
     @classmethod
     def _build_evidence_index(cls, evidences: List[EvidenceItem]) -> Dict[uuid.UUID, Dict[str, Any]]:

@@ -30,6 +30,7 @@ htmlcov/
 temp/
 scratch/
 last_run_*.json
+docs_review/
 
 # OS specific files
 .DS_Store

@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 from datetime import datetime
 from typing import List, Optional, Tuple
 from sqlalchemy.orm import Session
@@ -89,6 +90,7 @@ class GenerationService:
             "product_id": product.id,
             "model_id": model.id,
             "template_id": template.id,
+            "parameters": req.parameters.model_dump() if req.parameters else None,
             "compiled_prompt": compiled_prompt,
             "generated_text": llm_result.generated_text,
             "grounded_claims": grounded_claims,
@@ -105,6 +107,7 @@ class GenerationService:
             db=db,
             run_data=run_data,
             evidence_ids=req.evidence_ids,
+            citation_map=citation_map,
         )
 
         # 7. Đóng gói Response
@@ -119,6 +122,7 @@ class GenerationService:
                 evidence_id=c.get("evidence_id"),
                 is_verified=c.get("is_verified", True),
                 confidence=c.get("confidence", 1.0),
+                verification_label=c.get("verification_label", "SUPPORTED"),
             )
             for c in grounded_claims
         ]
@@ -128,6 +132,7 @@ class GenerationService:
             product_id=db_run.product_id,
             model_id=db_run.model_id,
             template_id=db_run.template_id,
+            parameters=db_run.parameters,
             compiled_prompt=db_run.compiled_prompt,
             generated_text=db_run.generated_text,
             grounded_claims=claims_resp,
@@ -136,6 +141,8 @@ class GenerationService:
             prompt_tokens=db_run.prompt_tokens,
             completion_tokens=db_run.completion_tokens,
             estimated_cost=db_run.estimated_cost,
+            reviewer=db_run.reviewer,
+            review_notes=db_run.review_notes,
             status=db_run.status,
             created_at=db_run.created_at,
             evidences=evidence_items_resp,
@@ -148,11 +155,12 @@ class GenerationService:
         db: Session,
         req: BatchCompareCreate,
     ) -> BatchCompareResponse:
-        """Thực thi sinh bài viết đồng thời trên nhiều mô hình AI để phục vụ A/B Testing & Benchmark."""
+        """Thực thi sinh bài viết đồng thời trên nhiều mô hình AI để phục vụ A/B Testing & Benchmark (theo UC-06)."""
         batch_id = f"batch-{uuid.uuid4().hex[:12]}"
         runs_result: List[BatchCompareItemResponse] = []
 
         for model_id in req.model_ids:
+            model = AIModelRepository.get_by_id(db, model_id)
             single_req = GenerationRunCreate(
                 product_id=req.product_id,
                 model_id=model_id,
@@ -160,22 +168,38 @@ class GenerationService:
                 evidence_ids=req.evidence_ids,
                 parameters=req.parameters,
             )
-            single_run = cls.execute_generation_run(db=db, req=single_req)
-            model = AIModelRepository.get_by_id(db, model_id)
-
-            runs_result.append(
-                BatchCompareItemResponse(
-                    run_id=single_run.run_id,
-                    model_id=single_run.model_id,
-                    model_code=model.model_code if model else "unknown",
-                    is_local=model.is_local if model else False,
-                    latency_ms=single_run.latency_ms,
-                    factuality_score=single_run.factuality_score,
-                    estimated_cost=single_run.estimated_cost,
-                    status=single_run.status,
-                    generated_text=single_run.generated_text,
+            try:
+                single_run = cls.execute_generation_run(db=db, req=single_req)
+                runs_result.append(
+                    BatchCompareItemResponse(
+                        run_id=single_run.run_id,
+                        model_id=single_run.model_id,
+                        model_code=model.model_code if model else "unknown",
+                        is_local=model.is_local if model else False,
+                        latency_ms=single_run.latency_ms,
+                        factuality_score=single_run.factuality_score,
+                        estimated_cost=single_run.estimated_cost,
+                        status=single_run.status,
+                        generated_text=single_run.generated_text,
+                    )
                 )
-            )
+            except (InvalidEvidenceSelectionException, ResourceNotFoundException):
+                raise
+            except Exception as exc:
+                # Tuân thủ Alternative Flow UC-06: Một model lỗi khi sinh văn bản không làm hỏng cả batch compare
+                runs_result.append(
+                    BatchCompareItemResponse(
+                        run_id=uuid.uuid4(),
+                        model_id=model_id,
+                        model_code=model.model_code if model else "unknown",
+                        is_local=model.is_local if model else False,
+                        latency_ms=0.0,
+                        factuality_score=0.0,
+                        estimated_cost=Decimal("0.0"),
+                        status="FAILED",
+                        generated_text=f"Lỗi khi thực thi mô hình: {str(exc)}",
+                    )
+                )
 
         return BatchCompareResponse(
             batch_id=batch_id,
@@ -198,6 +222,7 @@ class GenerationService:
                         evidence_id=uuid.UUID(c["evidence_id"]) if c.get("evidence_id") else None,
                         is_verified=c.get("is_verified", False),
                         confidence=c.get("confidence", 0.0),
+                        verification_label=c.get("verification_label", "SUPPORTED"),
                     )
                 )
 
@@ -212,6 +237,7 @@ class GenerationService:
             product_id=run.product_id,
             model_id=run.model_id,
             template_id=run.template_id,
+            parameters=run.parameters,
             compiled_prompt=run.compiled_prompt,
             generated_text=run.generated_text,
             grounded_claims=claims_resp,
@@ -220,6 +246,8 @@ class GenerationService:
             prompt_tokens=run.prompt_tokens,
             completion_tokens=run.completion_tokens,
             estimated_cost=run.estimated_cost,
+            reviewer=run.reviewer,
+            review_notes=run.review_notes,
             status=run.status,
             created_at=run.created_at,
             evidences=evidences_resp,
@@ -262,6 +290,7 @@ class GenerationService:
                     product_id=run.product_id,
                     model_id=run.model_id,
                     template_id=run.template_id,
+                    parameters=run.parameters,
                     compiled_prompt=run.compiled_prompt,
                     generated_text=run.generated_text,
                     grounded_claims=[],
@@ -270,6 +299,8 @@ class GenerationService:
                     prompt_tokens=run.prompt_tokens,
                     completion_tokens=run.completion_tokens,
                     estimated_cost=run.estimated_cost,
+                    reviewer=run.reviewer,
+                    review_notes=run.review_notes,
                     status=run.status,
                     created_at=run.created_at,
                     evidences=evidences_resp,

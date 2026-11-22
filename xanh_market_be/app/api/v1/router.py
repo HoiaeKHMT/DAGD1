@@ -11,7 +11,6 @@ from app.api.v1.analytics import router as analytics_router
 
 api_router = APIRouter()
 
-# Đăng ký 8 sub-routers tương ứng với 8 modules trong API_SPECIFICATION.md
 api_router.include_router(farms_router)
 api_router.include_router(products_router)
 api_router.include_router(evidences_router)

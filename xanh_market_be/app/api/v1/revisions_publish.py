@@ -56,30 +56,35 @@ def compare_revisions(
     compare_with: uuid.UUID = Query(..., description="ID của phiên bản cần so sánh cùng"),
     db: Session = Depends(get_db),
 ):
-    diff_result = WorkflowService.get_revision_diff(
+    diff_result = WorkflowService.compare_revisions(
         db=db,
-        rev_id_1=revision_id,
-        rev_id_2=compare_with,
+        revision_id=revision_id,
+        compare_with_id=compare_with,
     )
     return APIResponse(data=diff_result, message="Tính toán độ lệch văn bản thành công")
 
 
 # ================= MODULE 7: APPROVAL & PUBLISHING =================
+@router.patch(
+    "/generation-runs/{run_id}/status",
+    response_model=APIResponse[ApprovalActionResponse],
+)
 @router.post(
     "/generation-runs/{run_id}/approval",
     response_model=APIResponse[ApprovalActionResponse],
+    include_in_schema=False,
 )
 def approve_or_reject_run(
     run_id: uuid.UUID,
     action_in: ApprovalActionRequest,
     db: Session = Depends(get_db),
 ):
-    result = WorkflowService.process_approval(
+    result = WorkflowService.update_approval_status(
         db=db,
         run_id=run_id,
-        action_in=action_in,
+        req=action_in,
     )
-    msg = "Phê duyệt bài viết thành công" if action_in.action == "APPROVE" else "Đã từ chối bài viết"
+    msg = "Phê duyệt bài viết thành công" if action_in.status == "APPROVED" else f"Cập nhật trạng thái sang {action_in.status} thành công"
     return APIResponse(data=result, message=msg)
 
 
@@ -93,7 +98,7 @@ def publish_post(
     publish_in: PublishPostCreate,
     db: Session = Depends(get_db),
 ):
-    post = WorkflowService.publish_content(
+    post = WorkflowService.publish_revision(
         db=db,
         revision_id=revision_id,
         publish_in=publish_in,

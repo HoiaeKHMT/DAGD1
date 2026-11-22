@@ -20,6 +20,7 @@ class PromptTemplate(Base):
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     title: Mapped[str] = mapped_column(String(255), nullable=False)
+    version: Mapped[str] = mapped_column(String(20), default="1.0.0", nullable=False)
     target_channel: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
     system_prompt: Mapped[str] = mapped_column(Text, nullable=False)
     prompt_template: Mapped[str] = mapped_column(Text, nullable=False)
@@ -63,6 +64,7 @@ class GenerationRun(Base):
     template_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("prompt_templates.id", ondelete="RESTRICT"), nullable=False, index=True
     )
+    parameters: Mapped[Optional[Any]] = mapped_column(JSONB, nullable=True)
     compiled_prompt: Mapped[str] = mapped_column(Text, nullable=False)
     generated_text: Mapped[str] = mapped_column(Text, nullable=False)
     grounded_claims: Mapped[Optional[Any]] = mapped_column(JSONB, nullable=True)
@@ -71,6 +73,8 @@ class GenerationRun(Base):
     prompt_tokens: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     completion_tokens: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     estimated_cost: Mapped[Decimal] = mapped_column(Numeric(10, 6), default=0.0, nullable=False)
+    reviewer: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    review_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(50), default="DRAFT", nullable=False, index=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=func.now(), nullable=False, index=True

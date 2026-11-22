@@ -2,6 +2,7 @@
   {
     "id": "e4eaaaf2-d142-11e1-b3e4-080027620cdd",
     "product_id": "8f3bca12-1b12-4f33-8a9d-b4f74950ab99",
+    "batch_code": "BATCH-20261015-01",
     "evidence_type": "iot_sensor",
     "recorded_at": "2026-10-15T08:30:00Z",
     "title": "Chỉ số vi khí hậu và độ ngọt Brix ngày 15/10",
@@ -16,6 +17,7 @@
   {
     "id": "f5fbbbf3-d142-11e1-b3e4-080027620cde",
     "product_id": "8f3bca12-1b12-4f33-8a9d-b4f74950ab99",
+    "batch_code": "BATCH-20261017-01",
     "evidence_type": "harvest_event",
     "recorded_at": "2026-10-17T06:00:00Z",
     "title": "Thu hoạch lứa đầu vụ Đông lúc 6h00 sáng",
@@ -29,6 +31,7 @@
   {
     "id": "a6accce4-d142-11e1-b3e4-080027620cdf",
     "product_id": "8f3bca12-1b12-4f33-8a9d-b4f74950ab99",
+    "batch_code": "BATCH-20261010-01",
     "evidence_type": "cultivation_diary",
     "recorded_at": "2026-10-10T14:00:00Z",
     "title": "Nhật ký bón phân trùn quế vi sinh đợt cuối",
@@ -41,6 +44,7 @@
   {
     "id": "b7bdddf5-d142-11e1-b3e4-080027620ce0",
     "product_id": "9a4cdb23-2c23-4e44-9b0e-c5e85061bc00",
+    "batch_code": "BATCH-20261016-02",
     "evidence_type": "iot_sensor",
     "recorded_at": "2026-10-16T09:00:00Z",
     "title": "Kiểm tra độ đường dưa lưới Huỳnh Long trước thu hoạch",

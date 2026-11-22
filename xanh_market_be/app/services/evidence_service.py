@@ -58,17 +58,20 @@ class EvidenceService:
         return EvidenceRepository.create(db=db, product_id=product_id, evidence_in=evidence_in)
 
     @classmethod
-    def batch_create_evidences(
-        cls, db: Session, product_id: uuid.UUID, items: List[EvidenceItemCreate]
+    def create_batch(
+        cls, db: Session, product_id: uuid.UUID, evidences_in: List[EvidenceItemCreate]
     ) -> List[EvidenceItem]:
         product = ProductRepository.get_by_id(db, product_id)
         if not product:
             raise ResourceNotFoundException("Sản phẩm", product_id)
 
-        if not items:
+        if not evidences_in:
             raise ValidationException("Danh sách bằng chứng tải lên không được rỗng")
 
-        return EvidenceRepository.create_batch(db=db, product_id=product_id, items=items)
+        return EvidenceRepository.create_batch(db=db, product_id=product_id, evidences_in=evidences_in)
+
+    # Alias tương thích ngược
+    batch_create_evidences = create_batch
 
     @classmethod
     def update_evidence(

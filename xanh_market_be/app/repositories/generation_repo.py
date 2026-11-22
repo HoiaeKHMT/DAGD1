@@ -70,6 +70,7 @@ class GenerationRepository:
         db: Session,
         run_data: Dict[str, Any],
         evidence_ids: List[uuid.UUID],
+        citation_map: Optional[Dict[Any, bool]] = None,
     ) -> GenerationRun:
         """
         Tạo mới GenerationRun, tự động gắn RunEvidences và khởi tạo ContentRevision v1.
@@ -79,12 +80,17 @@ class GenerationRepository:
         db.add(db_run)
         db.flush()  # Sinh ID cho db_run
 
-        # 1. Thêm danh sách RunEvidence liên kết
+        # 1. Thêm danh sách RunEvidence liên kết với trạng thái trích dẫn thực tế
         for eid in set(evidence_ids):
+            is_cited = True
+            if citation_map is not None:
+                # Kiểm tra cả key dạng UUID và dạng chuỗi
+                is_cited = citation_map.get(eid, citation_map.get(str(eid), False))
+
             run_evi = RunEvidence(
                 run_id=db_run.id,
                 evidence_id=eid,
-                is_cited=True,
+                is_cited=is_cited,
             )
             db.add(run_evi)
 
@@ -104,8 +110,18 @@ class GenerationRepository:
         return db_run
 
     @staticmethod
-    def update_status(db: Session, db_run: GenerationRun, new_status: str) -> GenerationRun:
+    def update_status(
+        db: Session,
+        db_run: GenerationRun,
+        new_status: str,
+        reviewer: Optional[str] = None,
+        review_notes: Optional[str] = None,
+    ) -> GenerationRun:
         db_run.status = new_status
+        if reviewer is not None:
+            db_run.reviewer = reviewer
+        if review_notes is not None:
+            db_run.review_notes = review_notes
         db.commit()
         db.refresh(db_run)
         return db_run

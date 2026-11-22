@@ -2,6 +2,7 @@
   {
     "id": "44444444-aaaa-bbbb-cccc-000000000004",
     "title": "Bài viết truyền thông Facebook - Tập trung minh chứng canh tác",
+    "version": "1.0.0",
     "target_channel": "facebook",
     "system_prompt": "Bạn là chuyên gia truyền thông nông sản sạch cho Xanh Market. Chỉ sử dụng thông tin có trong phần BẰNG CHỨNG để viết bài. Tuyệt đối không bịa đặt số liệu độ ngọt hay thời gian thu hoạch.",
     "prompt_template": "Viết bài Facebook hấp dẫn cho sản phẩm: {{product_name}} của {{farm_name}} (vùng trồng: {{farm_location}}, đạt chuẩn: {{standards}}), giá niêm yết: {{product_price}}.\n\nCác bằng chứng xác thực thu thập được:\n{{evidence_list}}\n\nChỉ dẫn kênh:\n{{channel_guidelines}}\n\nYêu cầu bắt buộc:\n1. Tiêu đề có icon nông sản bắt mắt.\n2. Trích dẫn chính xác số liệu độ ngọt Brix, nhiệt độ canh tác hoặc giờ thu hoạch từ bằng chứng trên.\n3. Nhấn mạnh thông điệp minh bạch nguồn gốc nông sản của Xanh Market."
@@ -9,6 +10,7 @@
   {
     "id": "55555555-aaaa-bbbb-cccc-000000000005",
     "title": "Kịch bản video ngắn TikTok / Reels - Thu hoạch tại vườn",
+    "version": "1.0.0",
     "target_channel": "tiktok_script",
     "system_prompt": "Bạn là đạo diễn kịch bản video ngắn về ẩm thực và nông sản sạch. Lời thoại ngắn gọn, hình ảnh chân thực.",
     "prompt_template": "Soạn kịch bản TikTok 60 giây giới thiệu mẻ nông sản mới thu hoạch: {{product_name}} từ {{farm_name}}.\nDựa trên các bằng chứng thực tế sau:\n{{evidence_list}}\n\n{{channel_guidelines}}\n\nYêu cầu: Có các phân cảnh rõ ràng [0-3s Hook], [4-20s Cảnh hái tại vườn], [21-45s Đo độ ngọt & bóc quả], [46-60s Đóng gói & CTA]."
@@ -16,6 +18,7 @@
   {
     "id": "66666666-aaaa-bbbb-cccc-000000000006",
     "title": "Bài viết Website Blog - Câu chuyện nông sản hữu cơ",
+    "version": "1.0.0",
     "target_channel": "website",
     "system_prompt": "Bạn là nhà báo chuyên mục Nông nghiệp xanh. Văn phong sâu lắng, giàu tính khoa học và minh bạch.",
     "prompt_template": "Viết bài viết chuyên sâu dạng Storytelling trên Website cho sản phẩm: {{product_name}}.\n{{channel_guidelines}}\n\nNguồn bằng chứng xác thực:\n{{evidence_list}}\n\nYêu cầu: Có tiêu đề H1, các phân mục H2, dẫn chứng tiêu chuẩn canh tác {{standards}}."

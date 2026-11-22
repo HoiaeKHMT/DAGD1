@@ -54,16 +54,39 @@ class EvidenceRepository:
     def create(db: Session, product_id: uuid.UUID, evidence_in: EvidenceItemCreate) -> EvidenceItem:
         db_evidence = EvidenceItem(
             product_id=product_id,
+            batch_code=evidence_in.batch_code,
             evidence_type=evidence_in.evidence_type,
             recorded_at=evidence_in.recorded_at,
             title=evidence_in.title,
             content_text=evidence_in.content_text,
-            metadata=evidence_in.metadata,
+            metadata_=evidence_in.metadata,
         )
         db.add(db_evidence)
         db.commit()
         db.refresh(db_evidence)
         return db_evidence
+
+    @staticmethod
+    def create_batch(
+        db: Session, product_id: uuid.UUID, evidences_in: List[EvidenceItemCreate]
+    ) -> List[EvidenceItem]:
+        created_items = []
+        for item_in in evidences_in:
+            db_item = EvidenceItem(
+                product_id=product_id,
+                batch_code=item_in.batch_code,
+                evidence_type=item_in.evidence_type,
+                recorded_at=item_in.recorded_at,
+                title=item_in.title,
+                content_text=item_in.content_text,
+                metadata_=item_in.metadata,
+            )
+            db.add(db_item)
+            created_items.append(db_item)
+        db.commit()
+        for item in created_items:
+            db.refresh(item)
+        return created_items
 
     @staticmethod
     def update(db: Session, db_evidence: EvidenceItem, evidence_in: EvidenceItemUpdate) -> EvidenceItem:

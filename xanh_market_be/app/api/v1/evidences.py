@@ -1,12 +1,13 @@
 import uuid
 from datetime import datetime
-from typing import Optional
+from typing import List, Optional
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.schemas.common import APIResponse, PaginatedData
 from app.schemas.evidence_schema import (
+    EvidenceBatchCreate,
     EvidenceItemCreate,
     EvidenceItemResponse,
     EvidenceItemUpdate,
@@ -63,6 +64,25 @@ def create_evidence(
     return APIResponse(
         data=EvidenceItemResponse.model_validate(evidence),
         message="Thêm bằng chứng mới thành công",
+    )
+
+
+@router.post(
+    "/products/{product_id}/evidences/batch",
+    response_model=APIResponse[List[EvidenceItemResponse]],
+    status_code=status.HTTP_201_CREATED,
+)
+def create_batch_evidence(
+    product_id: uuid.UUID,
+    batch_in: EvidenceBatchCreate,
+    db: Session = Depends(get_db),
+):
+    items = EvidenceService.create_batch(
+        db=db, product_id=product_id, evidences_in=batch_in.evidences
+    )
+    return APIResponse(
+        data=[EvidenceItemResponse.model_validate(e) for e in items],
+        message=f"Thêm thành công {len(items)} bằng chứng hàng loạt",
     )
 
 

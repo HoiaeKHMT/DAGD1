@@ -34,6 +34,7 @@ class AIModelResponse(AIModelBase):
 # ================= PROMPT TEMPLATE SCHEMAS =================
 class PromptTemplateBase(BaseModel):
     title: str = Field(..., max_length=255, description="Tiêu đề mẫu prompt")
+    version: str = Field("1.0.0", max_length=20, description="Phiên bản mẫu prompt (VD: 1.0.0)")
     target_channel: str = Field(..., max_length=50, description="Kênh tiếp thị: facebook, tiktok_script, website...")
     system_prompt: str = Field(..., description="Chỉ dẫn hệ thống, quy định tone of voice và ràng buộc bằng chứng")
     prompt_template: str = Field(..., description="Template chứa biến thay thế: {{product_name}}, {{evidence_list}}...")

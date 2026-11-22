@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, List, Optional
+from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -32,6 +32,10 @@ class GroundedClaimItem(BaseModel):
     evidence_id: Optional[uuid.UUID] = Field(None, description="ID của bằng chứng nguồn hỗ trợ cho mệnh đề")
     is_verified: bool = Field(True, description="Mệnh đề có được chứng thực bởi bằng chứng hay không")
     confidence: float = Field(1.0, ge=0.0, le=1.0, description="Độ tin cậy của thuật toán factuality check")
+    verification_label: Optional[str] = Field(
+        "SUPPORTED",
+        description="Nhãn kiểm chứng theo Báo cáo: SUPPORTED, CONTRADICTED, INSUFFICIENT_EVIDENCE, NON_VERIFIABLE",
+    )
 
 
 class RunEvidenceItem(BaseModel):
@@ -46,6 +50,7 @@ class GenerationRunResponse(BaseModel):
     product_id: uuid.UUID
     model_id: uuid.UUID
     template_id: uuid.UUID
+    parameters: Optional[Dict[str, Any]] = None
     compiled_prompt: str
     generated_text: str
     grounded_claims: Optional[List[GroundedClaimItem]] = None
@@ -54,6 +59,8 @@ class GenerationRunResponse(BaseModel):
     prompt_tokens: int
     completion_tokens: int
     estimated_cost: Decimal
+    reviewer: Optional[str] = None
+    review_notes: Optional[str] = None
     status: str
     created_at: datetime
     evidences: Optional[List[RunEvidenceItem]] = None

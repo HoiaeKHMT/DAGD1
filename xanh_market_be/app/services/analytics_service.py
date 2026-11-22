@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from typing import Any, List, Optional
 from sqlalchemy.orm import Session
 
+from app.core.exceptions import AppException
 from app.repositories.analytics_repo import AnalyticsRepository
 from app.schemas.analytics_schema import (
     ModelBenchmarkMetric,
@@ -26,6 +27,13 @@ class AnalyticsService:
         channel: Optional[str] = None,
         product_id: Optional[uuid.UUID] = None,
     ) -> ModelBenchmarkResponse:
+        if start_date and end_date and start_date > end_date:
+            raise AppException(
+                status_code=400,
+                code="VALIDATION_ERROR",
+                message="Khoảng thời gian không hợp lệ: start_date không được lớn hơn end_date",
+            )
+
         metrics_data = AnalyticsRepository.get_model_benchmarks(
             db=db,
             start_date=start_date,
@@ -55,6 +63,13 @@ class AnalyticsService:
         end_date: Optional[datetime] = None,
         format_type: str = "json",
     ) -> Any:
+        if start_date and end_date and start_date > end_date:
+            raise AppException(
+                status_code=400,
+                code="VALIDATION_ERROR",
+                message="Khoảng thời gian không hợp lệ: start_date không được lớn hơn end_date",
+            )
+
         rows = AnalyticsRepository.get_dataset_for_export(
             db=db,
             start_date=start_date,
