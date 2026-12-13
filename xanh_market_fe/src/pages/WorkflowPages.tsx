@@ -149,7 +149,17 @@ function RunDetail({ id, mode }: { id: string; mode: Mode }) {
     </details>
     <details><summary>Nội dung AI ban đầu</summary><p className="workflow-text">{run.data.generated_text || 'Không có nội dung.'}</p></details>
     {mode === 'content' && run.data.status !== 'FAILED' && <RevisionEditor key={latest?.id ?? id} run={run.data} revisions={sorted} />}
-    {mode === 'review' && <ReviewForm run={run.data} />}
+    {mode === 'review' && <>
+      <section className="notice" aria-label="Điểm hỗ trợ kiểm duyệt">
+        <h3 className="record-name">Điểm bám nguồn của bản AI gốc</h3>
+        <p>{run.data.factuality_score == null
+          ? 'Backend chưa trả điểm cho lượt sinh này.'
+          : `${run.data.factuality_score.toLocaleString('vi-VN', { maximumFractionDigits: 3 })} / 1`}</p>
+        <p className="muted">Điểm do Backend tính theo quy tắc trên bản AI gốc. Bản hiệu đính cần được người duyệt đối chiếu với nguồn.</p>
+        {latest && <p>Mức chỉnh sửa của v{latest.version_no} so với bản AI gốc: {percent(latest.edit_ratio)}.</p>}
+      </section>
+      <ReviewForm run={run.data} />
+    </>}
     {mode === 'publish' && <PublishForm key={latest?.id ?? id} run={run.data} revisions={sorted} />}
   </section>
 }
