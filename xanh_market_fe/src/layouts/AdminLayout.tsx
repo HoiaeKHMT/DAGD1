@@ -14,12 +14,10 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
     </Link>
     <nav aria-label="Điều hướng chính">
       {groups.map(group => <div className="nav-group" key={group}>
-        <p>{group}{group === 'Quy trình nội dung' && <small> Các mục mờ chưa tích hợp</small>}</p>
-        {navigation.filter(item => item.group === group).map(({ icon: Icon, ...item }) => item.active
-          ? <NavLink className="nav-item" to={item.path} end={item.path === '/'} onClick={onNavigate} key={item.path}>
+        <p>{group}</p>
+        {navigation.filter(item => item.group === group).map(({ icon: Icon, ...item }) => <NavLink className="nav-item" to={item.path} end={item.path === '/'} onClick={onNavigate} key={item.path}>
             <Icon size={18}/><span>{item.label}</span>
-          </NavLink>
-          : <span className="nav-item nav-disabled" aria-disabled="true" key={item.path}><Icon size={18}/><span>{item.label}</span></span>)}
+          </NavLink>)}
       </div>)}
     </nav>
   </>

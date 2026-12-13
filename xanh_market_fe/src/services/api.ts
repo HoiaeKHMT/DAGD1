@@ -32,7 +32,7 @@ export function errorMessage(error: unknown): string {
   return label ? `${failure.message} (${label})` : failure.message
 }
 
-export async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, options?: {
+export async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, options?: {
   params?: Record<string, string | number | boolean | undefined>
   body?: object
   signal?: AbortSignal
@@ -56,5 +56,20 @@ export async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', url:
       throw new ApiError(message, failure.code, failure.status)
     }
     throw failure
+  }
+}
+
+export async function requestCsv(url: string, params: Record<string, string | undefined>): Promise<Blob> {
+  try {
+    const response = await client.get<string>(url, { params, responseType: 'text', transformResponse: [value => value] })
+    if (!String(response.headers['content-type']).toLowerCase().includes('text/csv')) {
+      throw new ApiError('API không trả về tệp CSV.', undefined, response.status)
+    }
+    return new Blob([response.data], { type: 'text/csv;charset=utf-8' })
+  } catch (error) {
+    if (axios.isAxiosError(error) && typeof error.response?.data === 'string') {
+      try { error.response.data = JSON.parse(error.response.data) } catch { /* Preserve non-JSON errors. */ }
+    }
+    throw normalize(error)
   }
 }

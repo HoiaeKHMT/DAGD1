@@ -31,12 +31,17 @@ export interface GenerationRun {
   completion_tokens?: number | null
   estimated_cost?: Decimal | null
   status: string
+  reviewer?: string | null
+  review_notes?: string | null
   created_at: string
   evidences?: { evidence_id: string; is_cited?: boolean }[] | null
   initial_revision_id?: string | null
 }
 
-interface Revision {
+export interface Revision {
+  edited_content: string
+  edit_distance: number
+  edit_ratio: number
   id: string
   version_no: number
   updated_by: string
@@ -48,3 +53,17 @@ export const generate = (body: GenerationInput) =>
 
 export const listRunRevisions = (runId: string, signal: AbortSignal) =>
   request<Revision[]>('GET', `/generation-runs/${encodeURIComponent(runId)}/revisions`, { signal })
+
+export interface BatchComparison {
+  batch_id: string
+  total_models: number
+  runs: (Pick<GenerationRun, 'run_id' | 'model_id' | 'status' | 'generated_text' | 'latency_ms' | 'factuality_score' | 'estimated_cost'> & {
+    model_code: string
+    is_local: boolean
+  })[]
+}
+
+export type ComparisonInput = Omit<GenerationInput, 'model_id'> & { model_ids: string[] }
+
+export const compareModels = (body: ComparisonInput) =>
+  request<BatchComparison>('POST', '/generation-runs/batch-compare', { body, timeout: 240_000, redactServerError: true })

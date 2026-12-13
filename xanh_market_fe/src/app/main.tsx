@@ -9,6 +9,8 @@ import { Overview } from '../pages/Overview'
 import './styles.css'
 
 const GenerationPage = lazy(() => import('../pages/GenerationPage'))
+const WorkflowPage = lazy(() => import('../pages/WorkflowPages'))
+const AnalyticsPage = lazy(() => import('../pages/AnalyticsPage'))
 const catalog = () => import('../pages/CatalogPages')
 const FarmsPage = lazy(() => catalog().then(module => ({ default: module.FarmsPage })))
 const ProductsPage = lazy(() => catalog().then(module => ({ default: module.ProductsPage })))
@@ -26,7 +28,12 @@ createRoot(document.getElementById('root')!).render(
             <Route path="products" element={<ProductsPage />} />
             <Route path="evidence" element={<EvidencePage />} />
             <Route path="ai" element={<AiPage />} />
-            <Route path="generate" element={<GenerationPage />} />
+            <Route path="generate" element={<GenerationPage key="generate" />} />
+            <Route path="compare" element={<GenerationPage key="compare" batch />} />
+            <Route path="content" element={<WorkflowPage key="content" mode="content" />} />
+            <Route path="review" element={<WorkflowPage key="review" mode="review" />} />
+            <Route path="publish" element={<WorkflowPage key="publish" mode="publish" />} />
+            <Route path="analytics" element={<AnalyticsPage />} />
             <Route path="*" element={<div className="page-heading"><h1>Trang không khả dụng</h1><Link to="/" className="button primary">Về tổng quan</Link></div>} />
           </Route>
         </Routes>
