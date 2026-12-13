@@ -1,0 +1,29 @@
+.generation-steps { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); margin-bottom: 1rem; border-bottom: 1px solid var(--line); }
+.generation-steps li { display: flex; align-items: center; gap: .55rem; padding: .65rem .4rem; color: var(--muted); border-bottom: 3px solid transparent; font-size: .88rem; }
+.generation-steps li span { display: grid; place-items: center; width: 1.65rem; height: 1.65rem; flex: none; border-radius: 50%; background: var(--tint); color: var(--color-forest); }
+.generation-steps li[aria-current=step] { font-weight: 700; color: var(--color-forest); border-bottom-color: var(--color-leaf); }
+.generation-steps li[aria-current=step] span { background: var(--color-forest); color: white; }
+.generation-section { padding: clamp(.85rem, 3vw, 1.3rem); }
+.generation-section > h2 { margin-bottom: .5rem; }
+.generation-fields, .generation-metadata { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .65rem 1rem; }
+.generation-fields { margin: .35rem 0 .6rem; }
+.generation-title { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .65rem; }
+.generation-title[role=status] { justify-content: flex-start; }
+.generation-evidence-list, .claim-list { margin-top: .65rem; }
+.generation-evidence-list li, .claim-list li { border-top: 1px solid var(--line); padding: .72rem 0; overflow-wrap: anywhere; }
+.generation-evidence-list li { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+.generation-evidence-list label { display: flex; align-items: center; gap: .6rem; cursor: pointer; }
+.generation-evidence-list input { accent-color: var(--color-leaf); width: 1.15rem; min-height: 1.15rem; flex: none; }
+.generation-evidence-list small { display: block; color: var(--muted); }
+.generation-source-summary { list-style: disc inside; color: var(--muted); }
+.generation-results { display: grid; gap: .8rem; margin-top: 1rem; }
+.generated-text { margin: .7rem 0; padding: .9rem; border-left: 3px solid var(--color-leaf); background: var(--color-surface); white-space: pre-wrap; overflow-wrap: anywhere; }
+.generation-metadata { margin: .6rem 0; overflow-wrap: anywhere; }
+.generation-metadata dt { color: var(--muted); font-size: .8rem; }
+.generation-section .notice { overflow-wrap: anywhere; }
+.source-link { color: var(--color-leaf); text-decoration: underline; text-align: left; overflow-wrap: anywhere; }
+.claim-warning { background: #fbefda; color: #754616; }
+@media (max-width: 540px) {
+  .generation-fields, .generation-metadata { grid-template-columns: minmax(0,1fr); }
+  .generation-steps li { align-items: flex-start; flex-direction: column; }
+}
