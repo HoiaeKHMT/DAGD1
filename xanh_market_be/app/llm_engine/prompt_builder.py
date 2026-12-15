@@ -1,4 +1,5 @@
 import json
+import re
 from typing import List
 from app.models.farm_product import Product, EvidenceItem, Farm
 from app.models.ai_core import PromptTemplate
@@ -20,7 +21,7 @@ class PromptBuilder:
         "website": (
             "Kênh: Bài viết Website / Blog chuyên sâu.\n"
             "Phong cách: Chuyên nghiệp, chuẩn SEO, tường thuật chi tiết quy trình canh tác và giá trị dinh dưỡng.\n"
-            "Cấu trúc: Tiêu đề H1/H2 rõ ràng, trích dẫn minh bạch xuất xứ nông trại và các chứng nhận tiêu chuẩn."
+            "Cấu trúc: Tiêu đề bài viết nổi bật ở đầu bài và các đề mục đánh số (1., 2., 3.) rõ ràng; viết trực tiếp tên tiêu đề, tuyệt đối không ghi chữ 'H1:', 'H2:' ở đầu dòng; trích dẫn minh bạch xuất xứ nông trại và các chứng nhận tiêu chuẩn."
         ),
         "tiktok_script": (
             "Kênh: Kịch bản video ngắn TikTok / Reels (thời lượng 45 - 60 giây).\n"
@@ -104,4 +105,41 @@ class PromptBuilder:
         if "BẰNG CHỨNG" not in prompt:
             prompt += f"\n\n[DỮ LIỆU BẰNG CHỨNG NGUỒN]:\n{evidence_text}"
 
+        # Bổ sung nguyên tắc trình bày & chống bịa đặt thống nhất cho mọi kênh
+        prompt += (
+            "\n\n[NGUYÊN TẮC BẮT BUỘC KHI VIẾT BÀI]:\n"
+            "1. Trung thực tuyệt đối: Chỉ dùng số liệu có trong thông tin sản phẩm/nông trại và bằng chứng nguồn; không tự thêm số liệu so sánh bên ngoài.\n"
+            "2. Không in mã kỹ thuật: Không đưa mã UUID (như e4eaaaf2-...) hay tên trường JSON (như isolation_days: 7, brix: 9.2) vào bài viết; hãy viết thành câu tự nhiên cho khách hàng.\n"
+            "3. Định dạng văn bản thuần sạch sẽ: Không dùng ký tự Markdown như **, __, `, tiêu đề # / ## hay đường kẻ ---; cũng không viết tiền tố 'H1:', 'H2:', 'H3:' trước tiêu đề. Hãy trình bày tiêu đề chính bằng CHỮ IN HOA và các đề mục bằng số 1., 2., 3. hoặc gạch đầu dòng (-) cho đẹp mắt (vẫn giữ #hashtag nếu kênh yêu cầu).\n"
+            "4. Đơn vị tự nhiên: Viết bình thường như 22.5°C, 75%, 45.000 lux, 250 kg, 500g; tuyệt đối không dùng công thức LaTeX $...$."
+        )
+
         return prompt
+
+    @staticmethod
+    def clean_generated_text(text: str) -> str:
+        """Làm sạch định dạng Markdown thô (** / __ / # heading / `) và LaTeX đơn giản trong bài viết sinh ra."""
+        if not text:
+            return text
+
+        cleaned = text
+        # Chuyển các cụm LaTeX đơn vị phổ biến ($22.5^\circ\text{C}$, $75\%$, $250\text{ kg}$...) về chữ thường
+        def _replace_latex(match: re.Match) -> str:
+            inner = match.group(1)
+            inner = re.sub(r"\^?\\circ\s*(?:\\text\{([^}]*)\})?", lambda m: f"°{m.group(1) or ''}", inner)
+            inner = re.sub(r"\\text\{([^}]*)\}", r"\1", inner)
+            inner = inner.replace(r"\%", "%").replace("\\", "")
+            return re.sub(r"\s+", " ", inner).strip()
+
+        cleaned = re.sub(r"\$([^$\n]{1,60})\$", _replace_latex, cleaned)
+        # Bỏ Markdown bold/italic dạng **...** hoặc __...__ và backtick
+        cleaned = re.sub(r"\*\*(.*?)\*\*", r"\1", cleaned, flags=re.DOTALL)
+        cleaned = re.sub(r"__(.*?)__", r"\1", cleaned, flags=re.DOTALL)
+        cleaned = cleaned.replace("**", "").replace("`", "")
+        # Bỏ tiền tố tiêu đề Markdown (# , ## , ### ) hoặc nhãn H1:/H2: nhưng vẫn giữ nguyên #Hashtag
+        cleaned = re.sub(r"(?m)^#{1,6}\s+", "", cleaned)
+        cleaned = re.sub(r"(?im)^H[1-6]\s*[:\-]\s*", "", cleaned)
+        cleaned = re.sub(r"(?m)^\*\s+", "- ", cleaned)
+        cleaned = re.sub(r"(?m)^\s*[-*_]{3,}\s*$", "", cleaned)
+        cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+        return cleaned.strip()

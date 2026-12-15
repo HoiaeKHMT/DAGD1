@@ -78,11 +78,13 @@ class GenerationService:
             temperature=temperature,
             max_tokens=max_tokens,
         )
+        cleaned_text = PromptBuilder.clean_generated_text(llm_result.generated_text)
 
         # 5. Đánh giá Factuality & Citation Grounding
         grounded_claims, factuality_score, citation_map = FactualityEvaluator.evaluate(
-            generated_text=llm_result.generated_text,
+            generated_text=cleaned_text,
             evidences=evidences,
+            product=product,
         )
 
         # 6. Chuẩn bị dữ liệu lưu vào Database
@@ -92,7 +94,7 @@ class GenerationService:
             "template_id": template.id,
             "parameters": req.parameters.model_dump() if req.parameters else None,
             "compiled_prompt": compiled_prompt,
-            "generated_text": llm_result.generated_text,
+            "generated_text": cleaned_text,
             "grounded_claims": grounded_claims,
             "factuality_score": factuality_score,
             "latency_ms": llm_result.latency_ms,

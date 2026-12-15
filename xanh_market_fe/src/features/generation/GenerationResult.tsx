@@ -22,6 +22,16 @@ function claimLabel(claim: GroundedClaim) {
   return 'API chưa trả nhãn'
 }
 
+function noEvidenceHint(claim: GroundedClaim) {
+  if (claim.verification_label === 'SUPPORTED' || claim.is_verified === true) {
+    return 'Đối chiếu từ hồ sơ sản phẩm / nông trại.'
+  }
+  if (claim.verification_label === 'NON_VERIFIABLE') {
+    return 'Câu giới thiệu / mô tả chung, không gắn bằng chứng.'
+  }
+  return 'Chưa tìm thấy bằng chứng phù hợp cho khẳng định này.'
+}
+
 export function GenerationResult({ run, model, template, selected }: {
   run: GenerationRun
   model?: AiModel
@@ -75,7 +85,7 @@ export function GenerationResult({ run, model, template, selected }: {
           <span className={claim.is_verified === false ? 'tag claim-warning' : 'tag'}>{claimLabel(claim)}</span>
           <p>{claim.claim}</p>
           {claim.confidence != null && <small>Điểm tin cậy theo quy tắc {claim.confidence.toLocaleString('vi-VN')} / 1</small>}
-          {claim.evidence_id ? <div>Tham chiếu {sourceButton(claim.evidence_id)}</div> : <div className="muted">API chưa gắn tham chiếu cho khẳng định này.</div>}
+          {claim.evidence_id ? <div>Tham chiếu {sourceButton(claim.evidence_id)}</div> : <div className="muted">{noEvidenceHint(claim)}</div>}
         </li>)}
       </ul> : <p className="notice">API chưa trả khẳng định để đối chiếu.</p>}
     </section>

@@ -18,7 +18,7 @@ export const required = (max?: number) => {
 }
 export const optional = (max: number) => z.string().trim().max(max, `Tối đa ${max} ký tự.`)
 export const textContent = z.string().refine(value => value.trim().length > 0, 'Vui lòng nhập nội dung.')
-export const uuid = z.uuid('Vui lòng chọn một bản ghi.')
+export const uuid = z.guid('Vui lòng chọn một bản ghi.')
 export const dateTime = z.string().refine(value => value !== '' && Number.isFinite(Date.parse(value)), 'Vui lòng nhập thời gian hợp lệ.')
 export const decimal = (whole: number, fraction: number) =>
   z.string().trim().refine(value => new RegExp(`^\\d{1,${whole}}(?:\\.\\d{1,${fraction}})?$`).test(value),

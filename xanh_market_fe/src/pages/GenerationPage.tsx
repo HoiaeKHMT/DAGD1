@@ -17,8 +17,8 @@ import './workflow.css'
 const steps = ['Thiết lập yêu cầu', 'Chọn bằng chứng', 'Sinh nội dung']
 const generationKey = ['generation', 'create']
 const setup = z.object({
-  product: z.uuid('Chọn một sản phẩm.'),
-  template: z.uuid('Chọn một mẫu prompt.'),
+  product: z.guid('Chọn một sản phẩm.'),
+  template: z.guid('Chọn một mẫu prompt.'),
   temperature: z.string().trim().min(1, 'Nhập temperature.').pipe(z.coerce.number<string>().min(0, 'Temperature phải từ 0 đến 2.').max(2, 'Temperature phải từ 0 đến 2.')),
   maxTokens: z.string().trim().min(1, 'Nhập số token tối đa.').pipe(z.coerce.number<string>().int('Nhập số nguyên.').min(50, 'Số token tối đa phải từ 50 đến 8192.').max(8192, 'Số token tối đa phải từ 50 đến 8192.')),
 })
