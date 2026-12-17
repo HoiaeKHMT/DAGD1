@@ -57,4 +57,4 @@ Dừng dev server trước preview vì cả hai dùng cổng 5173. Đặt SPA fa
 | Bằng chứng | Chọn sản phẩm, lọc loại và ngày, phân trang, xem, thêm, sửa, xóa, nhập lô JSON |
 | Cấu hình AI | CRUD registry model và mẫu prompt, lọc provider, môi trường hoặc kênh |
 
-Mã lô chỉ nhập khi tạo bằng chứng. Phiên bản prompt hiển thị theo response Backend. Mở **Tạo nội dung** tại `/generate` cho UC05. Các mục So sánh mô hình, Quản lý nội dung, Kiểm duyệt, Xuất bản và Thống kê đã mở. Xuất bản lưu kênh và URL của bài đã đăng. Đối sánh chạy tuần tự trên Backend và thống kê hiển thị chỉ số do API tổng hợp.
+Mã lô của bằng chứng và phiên bản mẫu prompt hỗ trợ nhập và chỉnh sửa trực tiếp trên giao diện. Mở **Tạo nội dung** tại `/generate` cho UC05. Các mục So sánh mô hình, Quản lý nội dung, Kiểm duyệt, Xuất bản và Thống kê đã mở. Xuất bản lưu kênh và URL của bài đã đăng. Đối sánh chạy tuần tự trên Backend và thống kê hiển thị chỉ số do API tổng hợp.

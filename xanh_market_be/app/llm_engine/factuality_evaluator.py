@@ -55,7 +55,7 @@ class FactualityEvaluator:
             "cues": ("độ ẩm",),
             "pattern": re.compile(
                 r"(\d+(?:[.,]\d+)?)\s*%\s*độ\s+ẩm"
-                r"|(?:độ\s+ẩm)[^0-9,\n]{0,20}?(\d+(?:[.,]\d+)?)\s*%?",
+                r"|(?:độ\s+ẩm)[^0-9,\n]{0,30}?(\d+(?:[.,]\d+)?)\s*%?",
                 re.IGNORECASE,
             ),
             "unit_type": "float",

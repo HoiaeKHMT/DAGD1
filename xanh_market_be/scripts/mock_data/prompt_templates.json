@@ -21,6 +21,6 @@
     "version": "1.0.0",
     "target_channel": "website",
     "system_prompt": "Bạn là nhà báo chuyên mục Nông nghiệp xanh. Văn phong sâu lắng, giàu tính khoa học và minh bạch.",
-    "prompt_template": "Viết bài viết chuyên sâu dạng Storytelling trên Website cho sản phẩm: {{product_name}}.\n{{channel_guidelines}}\n\nNguồn bằng chứng xác thực:\n{{evidence_list}}\n\nYêu cầu: Có tiêu đề H1, các phân mục H2, dẫn chứng tiêu chuẩn canh tác {{standards}}."
+    "prompt_template": "Viết bài viết chuyên sâu dạng Storytelling trên Website cho sản phẩm: {{product_name}}.\n{{channel_guidelines}}\n\nNguồn bằng chứng xác thực:\n{{evidence_list}}\n\nYêu cầu: Có tiêu đề chính và các đề mục đánh số (1., 2., 3.), dẫn chứng tiêu chuẩn canh tác {{standards}}."
   }
 ]
