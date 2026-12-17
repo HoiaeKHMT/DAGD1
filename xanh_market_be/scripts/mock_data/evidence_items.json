@@ -42,6 +42,48 @@
     }
   },
   {
+    "id": "c8ceeee6-d142-11e1-b3e4-080027620ce1",
+    "product_id": "8f3bca12-1b12-4f33-8a9d-b4f74950ab99",
+    "batch_code": "BATCH-20261017-01",
+    "evidence_type": "quality_cert",
+    "recorded_at": "2026-10-12T10:00:00Z",
+    "title": "Chứng nhận VietGAP và phiếu kiểm nghiệm dư lượng lô vụ Đông",
+    "content_text": "Sản phẩm đạt chứng nhận VietGAP mã số VG-LD-2026-089 do Trung tâm Kiểm định Nông sản Lâm Đồng cấp, hiệu lực đến 01/10/2027. Kết quả kiểm nghiệm nhanh cho thấy không phát hiện dư lượng thuốc bảo vệ thực vật vượt ngưỡng.",
+    "metadata": {
+      "standard": "VietGAP",
+      "cert_no": "VG-LD-2026-089",
+      "issuer": "Trung tâm Kiểm định Nông sản Lâm Đồng",
+      "valid_until": "2027-10-01"
+    }
+  },
+  {
+    "id": "d9dffff7-d142-11e1-b3e4-080027620ce2",
+    "product_id": "8f3bca12-1b12-4f33-8a9d-b4f74950ab99",
+    "batch_code": "BATCH-20261017-01",
+    "evidence_type": "image_meta",
+    "recorded_at": "2026-10-17T06:45:00Z",
+    "title": "Ảnh chụp thực tế thành phẩm hộp 500g sau thu hoạch sáng 17/10",
+    "content_text": "Hình ảnh chụp tại nhà đóng gói Lạc Dương lúc 6h45 sáng ngày 17/10/2026: chùm cà chua bi Cherry Socola màu nâu socola bóng, cuống xanh tươi, xếp gọn trong hộp giấy kraft 500g có tem truy xuất nguồn gốc.",
+    "metadata": {
+      "image_path": "images/cherry_socola_20261017.jpg",
+      "captured_at": "2026-10-17T06:45:00+07:00",
+      "packaging": "Hộp giấy kraft 500g"
+    }
+  },
+  {
+    "id": "e0eaaaa8-d142-11e1-b3e4-080027620ce3",
+    "product_id": "8f3bca12-1b12-4f33-8a9d-b4f74950ab99",
+    "batch_code": "BATCH-20261010-01",
+    "evidence_type": "cultivation_diary",
+    "recorded_at": "2026-10-05T09:15:00Z",
+    "title": "Nhật ký tưới nhỏ giọt và bẫy côn trùng sinh học",
+    "content_text": "Áp dụng hệ thống tưới nhỏ giọt tự động 3 lần/ngày kết hợp bẫy dính vàng sinh học để kiểm soát côn trùng trong nhà màng, hoàn toàn không phun thuốc bảo vệ thực vật hóa học.",
+    "metadata": {
+      "irrigation": "Nhỏ giọt tự động 3 lần/ngày",
+      "pest_control": "Bẫy dính vàng sinh học"
+    }
+  },
+  {
     "id": "b7bdddf5-d142-11e1-b3e4-080027620ce0",
     "product_id": "9a4cdb23-2c23-4e44-9b0e-c5e85061bc00",
     "batch_code": "BATCH-20261016-02",

@@ -12,8 +12,8 @@
     "title": "Kịch bản video ngắn TikTok / Reels - Thu hoạch tại vườn",
     "version": "1.0.0",
     "target_channel": "tiktok_script",
-    "system_prompt": "Bạn là đạo diễn kịch bản video ngắn về ẩm thực và nông sản sạch. Lời thoại ngắn gọn, hình ảnh chân thực.",
-    "prompt_template": "Soạn kịch bản TikTok 60 giây giới thiệu mẻ nông sản mới thu hoạch: {{product_name}} từ {{farm_name}}.\nDựa trên các bằng chứng thực tế sau:\n{{evidence_list}}\n\n{{channel_guidelines}}\n\nYêu cầu: Có các phân cảnh rõ ràng [0-3s Hook], [4-20s Cảnh hái tại vườn], [21-45s Đo độ ngọt & bóc quả], [46-60s Đóng gói & CTA]."
+    "system_prompt": "Bạn là đạo diễn kịch bản video ngắn về ẩm thực và nông sản sạch cho Xanh Market. Trình bày kịch bản sạch sẽ theo đúng mẫu quy định, thuần tiếng Việt; tự do sáng tạo nội dung phân cảnh trong khung 1-3 phút và tuyệt đối bám sát số liệu trong bằng chứng.",
+    "prompt_template": "Soạn kịch bản video TikTok / Reels (thời lượng 1 - 3 phút) giới thiệu mẻ nông sản mới thu hoạch: {{product_name}} từ {{farm_name}} ({{farm_location}}, chuẩn {{standards}}), giá {{product_price}}.\n\nDựa trên các bằng chứng thực tế sau:\n{{evidence_list}}\n\n{{channel_guidelines}}\n\nYêu cầu định dạng thống nhất:\n1. Dòng đầu tiên ghi rõ: TIÊU ĐỀ VIDEO: <tiêu đề ngắn gọn, thu hút kèm 1-2 emoji>.\n2. Chia các phân cảnh theo đúng mẫu: Cảnh 1 (00:00 - 00:15): <Tên cảnh>, Cảnh 2 (00:15 - 00:35): <Tên cảnh>... (số lượng cảnh tự do phù hợp cho video 1 - 3 phút, không viết INT./EXT.).\n3. Dưới mỗi cảnh chỉ gồm 2 gạch đầu dòng (- Hình ảnh: ... và - Lời thoại: ...), không bọc nội dung trong ngoặc đơn (...).\n4. Kết thúc bằng 3-4 hashtag phù hợp (#XanhMarket #NongSanSach)."
   },
   {
     "id": "66666666-aaaa-bbbb-cccc-000000000006",

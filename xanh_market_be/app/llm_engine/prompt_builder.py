@@ -1,8 +1,11 @@
 import json
 import re
+from datetime import timedelta, timezone
 from typing import List
 from app.models.farm_product import Product, EvidenceItem, Farm
 from app.models.ai_core import PromptTemplate
+
+VN_TZ = timezone(timedelta(hours=7))
 
 
 class PromptBuilder:
@@ -16,7 +19,7 @@ class PromptBuilder:
         "facebook": (
             "Kênh: Facebook Fanpage.\n"
             "Phong cách: Thu hút, gần gũi, sử dụng emoji nông sản sinh động, phân đoạn rõ ràng bằng gạch đầu dòng.\n"
-            "Cấu trúc: Hook mở đầu hấp dẫn -> Câu chuyện chăm sóc/thu hoạch có minh chứng -> Số liệu độ ngọt/chất lượng -> Lời kêu gọi hành động (CTA) mua hàng kèm hashtag #XanhMarket #NongSanSach."
+            "Cấu trúc: Tiêu đề mở đầu thu hút (viết trực tiếp câu tiêu đề hấp dẫn, không ghi chữ 'Hook mở đầu') -> Câu chuyện chăm sóc/thu hoạch có minh chứng -> Số liệu độ ngọt/chất lượng -> Lời kêu gọi hành động (CTA) mua hàng kèm hashtag #XanhMarket #NongSanSach."
         ),
         "website": (
             "Kênh: Bài viết Website / Blog chuyên sâu.\n"
@@ -24,9 +27,14 @@ class PromptBuilder:
             "Cấu trúc: Tiêu đề bài viết nổi bật ở đầu bài và các đề mục đánh số (1., 2., 3.) rõ ràng; viết trực tiếp tên tiêu đề, tuyệt đối không ghi chữ 'H1:', 'H2:' ở đầu dòng; trích dẫn minh bạch xuất xứ nông trại và các chứng nhận tiêu chuẩn."
         ),
         "tiktok_script": (
-            "Kênh: Kịch bản video ngắn TikTok / Reels (thời lượng 45 - 60 giây).\n"
-            "Phong cách: Nhịp điệu nhanh, hook thị giác trong 3 giây đầu.\n"
-            "Cấu trúc: Phân định rõ cột [Hình ảnh/Cảnh quay tại vườn] và [Lời thoại/Voiceover], làm nổi bật khoảnh khắc thu hái thực tế."
+            "Kênh: Kịch bản video ngắn TikTok / Reels (thời lượng linh hoạt từ 1 đến 3 phút).\n"
+            "Phong cách: Nhịp điệu cuốn hút, lời thoại tự nhiên thuần Việt, không dùng thuật ngữ phim ảnh tiếng Anh như INT./EXT.\n"
+            "BẮT BUỘC trình bày đúng 1 mẫu thống nhất sau (không bọc ngoặc đơn cả đoạn):\n"
+            "TIÊU ĐỀ VIDEO: <Tiêu đề ngắn gọn, thu hút>\n\n"
+            "Cảnh 1 (00:00 - 00:15): <Tên phân cảnh>\n"
+            "- Hình ảnh: mô tả góc quay và hành động thực tế.\n"
+            "- Lời thoại: câu nói tự nhiên (trích đúng số liệu từ bằng chứng).\n"
+            "(Tự do tạo số lượng Cảnh 1, Cảnh 2, Cảnh 3... phù hợp cho video 1 - 3 phút)."
         ),
         "zalo_oa": (
             "Kênh: Bản tin Zalo OA chăm sóc khách hàng thân thiết.\n"
@@ -42,7 +50,11 @@ class PromptBuilder:
 
         formatted_items = []
         for idx, evi in enumerate(evidences, 1):
-            time_str = evi.recorded_at.strftime("%d/%m/%Y %H:%M") if evi.recorded_at else "N/A"
+            if evi.recorded_at:
+                dt = evi.recorded_at if evi.recorded_at.tzinfo else evi.recorded_at.replace(tzinfo=timezone.utc)
+                time_str = dt.astimezone(VN_TZ).strftime("%d/%m/%Y %H:%M (GMT+7)")
+            else:
+                time_str = "N/A"
             meta_str = ""
             if evi.metadata_:
                 try:
@@ -61,6 +73,24 @@ class PromptBuilder:
             formatted_items.append(item_text)
 
         return "\n\n".join(formatted_items)
+
+    GROUNDING_RULES = (
+        "[NGUYÊN TẮC BẮT BUỘC KHI VIẾT BÀI]:\n"
+        "1. Trung thực tuyệt đối: Chỉ dùng số liệu có trong thông tin sản phẩm/nông trại và bằng chứng nguồn; không tự thêm số liệu so sánh bên ngoài.\n"
+        "2. Không in mã kỹ thuật: Không đưa mã UUID (như e4eaaaf2-...) hay tên trường JSON (như isolation_days: 7, brix: 9.2) vào bài viết; hãy viết thành câu tự nhiên cho khách hàng.\n"
+        "3. Định dạng văn bản thuần sạch sẽ: Không dùng ký tự Markdown như **, __, `, tiêu đề # / ## hay đường kẻ ---; cũng không viết tiền tố 'H1:', 'H2:', 'H3:' trước tiêu đề. Hãy trình bày tiêu đề chính bằng CHỮ IN HOA và các đề mục bằng số 1., 2., 3. hoặc gạch đầu dòng (-) cho đẹp mắt (vẫn giữ #hashtag nếu kênh yêu cầu).\n"
+        "4. Đơn vị tự nhiên: Viết bình thường như 22.5°C, 75%, 45.000 lux, 250 kg, 500g; tuyệt đối không dùng công thức LaTeX $...$.\n"
+        "5. Chỉ xuất bài đăng hoàn chỉnh: Tuyệt đối không lặp lại các nguyên tắc, hướng dẫn hoặc thẻ ngoặc vuông [...] từ prompt vào nội dung trả về.\n"
+        "6. Ngôn ngữ thuần Việt: Viết hoàn toàn bằng tiếng Việt tự nhiên, tuyệt đối không chêm chữ Hán/tiếng Trung hoặc từ tiếng Anh không cần thiết."
+    )
+
+    @classmethod
+    def compile_system_prompt(cls, template: PromptTemplate) -> str:
+        """Gắn các nguyên tắc Grounded Generation vào system_prompt để tránh mô hình nhỏ lặp lại hướng dẫn."""
+        base_system = (template.system_prompt or "").strip()
+        if base_system:
+            return f"{base_system}\n\n{cls.GROUNDING_RULES}"
+        return cls.GROUNDING_RULES
 
     @classmethod
     def compile_prompt(
@@ -104,15 +134,6 @@ class PromptBuilder:
         # Bổ sung chỉ dẫn Grounding nếu template chưa có
         if "BẰNG CHỨNG" not in prompt:
             prompt += f"\n\n[DỮ LIỆU BẰNG CHỨNG NGUỒN]:\n{evidence_text}"
-
-        # Bổ sung nguyên tắc trình bày & chống bịa đặt thống nhất cho mọi kênh
-        prompt += (
-            "\n\n[NGUYÊN TẮC BẮT BUỘC KHI VIẾT BÀI]:\n"
-            "1. Trung thực tuyệt đối: Chỉ dùng số liệu có trong thông tin sản phẩm/nông trại và bằng chứng nguồn; không tự thêm số liệu so sánh bên ngoài.\n"
-            "2. Không in mã kỹ thuật: Không đưa mã UUID (như e4eaaaf2-...) hay tên trường JSON (như isolation_days: 7, brix: 9.2) vào bài viết; hãy viết thành câu tự nhiên cho khách hàng.\n"
-            "3. Định dạng văn bản thuần sạch sẽ: Không dùng ký tự Markdown như **, __, `, tiêu đề # / ## hay đường kẻ ---; cũng không viết tiền tố 'H1:', 'H2:', 'H3:' trước tiêu đề. Hãy trình bày tiêu đề chính bằng CHỮ IN HOA và các đề mục bằng số 1., 2., 3. hoặc gạch đầu dòng (-) cho đẹp mắt (vẫn giữ #hashtag nếu kênh yêu cầu).\n"
-            "4. Đơn vị tự nhiên: Viết bình thường như 22.5°C, 75%, 45.000 lux, 250 kg, 500g; tuyệt đối không dùng công thức LaTeX $...$."
-        )
 
         return prompt
 

@@ -34,7 +34,7 @@ class FactualityEvaluator:
             "name": "brix",
             "cues": ("brix", "độ ngọt", "độ đường", "khúc xạ"),
             "pattern": re.compile(
-                r"(?:brix|độ ngọt|độ đường)[^0-9\n]{0,20}?(\d+(?:[.,]\d+)?)\s*%?"
+                r"(?:brix|độ ngọt|độ đường)[^0-9\n]{0,20}?(\d+(?:[.,]\d+)?)\b(?!\s*(?:quả|trái|mẫu|lần|ngày|hộp|gói|túi|kg|g)\b)\s*%?"
                 r"|(\d+(?:[.,]\d+)?)\s*%?\s*(?:độ\s+)?brix",
                 re.IGNORECASE,
             ),
@@ -54,7 +54,8 @@ class FactualityEvaluator:
             "name": "humidity_pct",
             "cues": ("độ ẩm",),
             "pattern": re.compile(
-                r"(?:độ ẩm)[^0-9\n]{0,20}?(\d+(?:[.,]\d+)?)\s*%?",
+                r"(\d+(?:[.,]\d+)?)\s*%\s*độ\s+ẩm"
+                r"|(?:độ\s+ẩm)[^0-9,\n]{0,20}?(\d+(?:[.,]\d+)?)\s*%?",
                 re.IGNORECASE,
             ),
             "unit_type": "float",
@@ -63,8 +64,8 @@ class FactualityEvaluator:
             "name": "light_lux",
             "cues": ("lux", "quang hợp", "ánh sáng"),
             "pattern": re.compile(
-                r"(\d+(?:[.,]\d+)*)\s*lux"
-                r"|(?:quang hợp|ánh sáng)[^0-9\n]{0,20}?(\d+(?:[.,]\d+)*)",
+                r"(\d{1,3}(?:[.,\s]\d{3})+|\d+(?:[.,]\d+)*)\s*lux"
+                r"|(?:quang hợp|ánh sáng)[^0-9\n]{0,20}?(\d{1,3}(?:[.,\s]\d{3})+|\d+(?:[.,]\d+)*)",
                 re.IGNORECASE,
             ),
             "unit_type": "int",
@@ -80,7 +81,7 @@ class FactualityEvaluator:
         },
         {
             "name": "pack_weight_g",
-            "cues": ("định lượng", "đóng gói", "hộp", "túi", "gói", "gram"),
+            "cues": (),
             "pattern": re.compile(
                 r"(?:định lượng|đóng gói|hộp|túi|gói)[^0-9\n]{0,20}?(\d+(?:[.,]\d+)?)\s*(kg|g|gram)\b"
                 r"|\b(\d+(?:[.,]\d+)?)\s*(g|gram)\b",
@@ -112,7 +113,7 @@ class FactualityEvaluator:
 
     _PRICE_CUE_RE = re.compile(r"\b(?:giá|niêm yết|vnd|vnđ|đồng)\b|\d\s*đ\b|₫", re.IGNORECASE)
     _PRICE_VALUE_RE = re.compile(
-        r"(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\s*(?:vnd|vnđ|đồng|đ\b|₫)",
+        r"(\d{1,3}(?:[.,\s]\d{3})+|\d+(?:[.,]\d+)?)\s*(?:vnd|vnđ|đồng|đ\b|₫)",
         re.IGNORECASE,
     )
 
@@ -220,9 +221,13 @@ class FactualityEvaluator:
                 continue
 
             clean_line = re.sub(r"[*_~`]", "", line)
-            # Bỏ qua dòng phân cảnh kịch bản video (VD: "Phân cảnh 1: Hook thị giác (0 - 3 giây)")
-            if re.match(r"^(?:phân\s+cảnh|cảnh|scene)\s*\d+\s*[:\-]", clean_line, re.IGNORECASE) or re.search(
-                r"\(\s*\d+\s*[-–]\s*\d+\s*(?:giây|s|phút)\s*\)$", clean_line, re.IGNORECASE
+            line_no_bullet = re.sub(r"[\u2010-\u2015\u2212]", "-", re.sub(r"^[*\-•\s]+", "", clean_line).strip())
+            # Bỏ qua dòng phân cảnh kịch bản video (VD: "Phân cảnh 1: ...", "Tên phân cảnh: ... (00:00 - 00:10)", "- 4-20s | ...")
+            if (
+                re.match(r"^(?:tên\s+)?(?:phân\s+cảnh|cảnh|scene|kết\s+thúc|mở\s+đầu|outro)\b", line_no_bullet, re.IGNORECASE)
+                or re.search(r"\(\s*\d+\s*-\s*\d+\s*(?:giây|s|phút)\s*\)$", line_no_bullet, re.IGNORECASE)
+                or re.search(r"\(\s*\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}\s*\)\s*(?:[:\-].*)?$", line_no_bullet)
+                or re.match(r"^\[?\s*\d+\s*-\s*\d+\s*(?:giây|s|phút)\b", line_no_bullet, re.IGNORECASE)
             ):
                 continue
 
@@ -231,8 +236,9 @@ class FactualityEvaluator:
                 clean = re.sub(r"^[*\-•\s]+", "", p).strip()
                 if len(clean) <= 20 or clean.endswith(":"):
                     continue
-                # Bỏ qua dòng tiêu đề mục đứng độc lập (kể cả dạng đánh số '1. ...') khi phần chữ không chứa số và không kết thúc câu
-                heading_body = re.sub(r"^\d{1,2}\.\s+", "", clean)
+                # Bỏ qua dòng tiêu đề mục đứng độc lập (kể cả dạng đánh số '1. ...', '2.1. ...' hoặc emoji '1️⃣ ...') khi phần chữ không chứa số và không kết thúc câu
+                heading_no_emoji = re.sub(r"[0-9#*]\ufe0f?\u20e3", "", clean).strip()
+                heading_body = re.sub(r"^\d{1,2}(?:\.\d{1,2})*\.?\s+", "", heading_no_emoji)
                 if len(parts) == 1 and not re.search(r"\d+", heading_body) and heading_body[-1:] not in (".", "!", "?"):
                     continue
                 all_sentences.append(clean)
@@ -240,19 +246,21 @@ class FactualityEvaluator:
         factual_claims = [s for s in all_sentences if re.search(r"\d+", s)]
         descriptive_claims = [s for s in all_sentences if not re.search(r"\d+", s)]
 
-        candidates = factual_claims + descriptive_claims[:max(0, 10 - len(factual_claims))]
-        return candidates[:10]
+        candidates = factual_claims + descriptive_claims[:max(0, 25 - len(factual_claims))]
+        return candidates[:25]
 
     @classmethod
     def _normalize_text(cls, text: str) -> str:
-        return unicodedata.normalize("NFC", text).lower()
+        # Chuẩn hóa NFC và đổi các dấu gạch nối Unicode (‑, –, —) về '-' để khớp mã như VG-LD-2026-089
+        normalized = unicodedata.normalize("NFC", text).lower()
+        return re.sub(r"[\u2010-\u2015\u2212]", "-", normalized)
 
     @classmethod
     def _normalize_number_str(cls, raw: str) -> Optional[str]:
         """Chuẩn hóa số nguyên/thập phân/nghìn (vd: '45.000' -> '45000', '9,2' -> '9.2')."""
         cleaned = raw.strip().rstrip("%")
-        if re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+", cleaned):
-            return re.sub(r"[.,]", "", cleaned)
+        if re.fullmatch(r"\d{1,3}(?:[.,\s]\d{3})+", cleaned):
+            return re.sub(r"[.,\s]", "", cleaned)
         cleaned = cleaned.replace(",", ".")
         try:
             val = float(cleaned)
@@ -263,16 +271,19 @@ class FactualityEvaluator:
     @classmethod
     def _extract_tokens(cls, text: str) -> Dict[str, Any]:
         """Trích xuất ngày, giờ, số đã chuẩn hóa, từ khóa chuyên môn và các khe thông số."""
-        norm = cls._normalize_text(text)
+        # Loại bỏ emoji phím số (1️⃣, 2️⃣, ...) để không nhận nhầm làm số liệu thực tế
+        norm = re.sub(r"[0-9#*]\ufe0f?\u20e3", " ", cls._normalize_text(text))
 
         dates: Set[str] = set()
         for day, month in re.findall(r"\b(\d{1,2})/(\d{1,2})(?:/\d{2,4})?\b", norm):
+            dates.add(f"{int(day):02d}/{int(month):02d}")
+        for day, month in re.findall(r"\bngày\s+(\d{1,2})\s+tháng\s+(\d{1,2})(?:\s+năm\s+\d{4})?\b", norm):
             dates.add(f"{int(day):02d}/{int(month):02d}")
 
         times: Set[str] = set()
         time_patterns = [
             r"\b(\d{1,2})\s*[h:]\s*(\d{2})\b",
-            r"\b(\d{1,2})\s*giờ(?:\s*(\d{1,2})\s*(?:phút)?)?\b",
+            r"(?<![:h\d])(\d{1,2})\s*giờ(?:\s*(\d{1,2})\s*(?:phút)?)?\b",
             r"\b(\d{1,2})h(?=\s*(?:sáng|chiều|tối|trưa))",
         ]
         for tp in time_patterns:
@@ -287,6 +298,7 @@ class FactualityEvaluator:
 
         # Loại bỏ ngày/giờ khỏi bản sao trước khi bắt số thường để tránh tách nhầm 15/10 -> 15, 10
         stripped = re.sub(r"\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b", " ", norm)
+        stripped = re.sub(r"\bngày\s+\d{1,2}\s+tháng\s+\d{1,2}(?:\s+năm\s+\d{4})?\b", " ", stripped)
         for tp in time_patterns:
             stripped = re.sub(tp, " ", stripped)
 
@@ -315,7 +327,7 @@ class FactualityEvaluator:
         extracted: Dict[str, str] = {}
         for spec in cls._METRIC_SPECS:
             name = spec["name"]
-            if not any(cue in norm_text for cue in spec["cues"]):
+            if spec["cues"] and not any(cue in norm_text for cue in spec["cues"]):
                 continue
             match = spec["pattern"].search(norm_text)
             if not match:
@@ -363,7 +375,12 @@ class FactualityEvaluator:
             tokens = cls._extract_tokens(combined)
 
             if evi.recorded_at:
-                tokens["dates"].add(f"{evi.recorded_at.day:02d}/{evi.recorded_at.month:02d}")
+                from datetime import timedelta, timezone
+                vn_tz = timezone(timedelta(hours=7))
+                local_dt = (evi.recorded_at if evi.recorded_at.tzinfo else evi.recorded_at.replace(tzinfo=timezone.utc)).astimezone(vn_tz)
+                tokens["dates"].add(f"{local_dt.day:02d}/{local_dt.month:02d}")
+                tokens["times"].add(f"{local_dt.hour:02d}:{local_dt.minute:02d}")
+                tokens["numbers"].add(str(local_dt.year))
             # Bổ sung thông số trực tiếp từ metadata có cấu trúc nếu có
             if isinstance(evi.metadata_, dict):
                 cls._merge_structured_metadata(tokens, evi.metadata_)

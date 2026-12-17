@@ -55,18 +55,18 @@ export default function AnalyticsPage() {
           </select></label>
         </div>
         {catalog.isError && <ErrorState error={catalog.error} retry={() => void catalog.refetch()} />}
-        <p className="muted">Factuality là điểm theo quy tắc. Mức sửa lấy theo revision mới nhất, kể cả v1. Chi phí do Backend ước tính.</p>
+        <p className="muted">Factuality là điểm theo quy tắc. Mức sửa lấy theo revision mới nhất, kể cả v1.</p>
         {invalidRange ? <p role="alert" className="validation">Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.</p>
           : query.isPending ? <LoadingState /> : query.isError ? <ErrorState error={query.error} retry={() => void query.refetch()} />
           : !query.data.metrics.length ? <EmptyState message="Chưa có lượt sinh trong phạm vi lọc." /> : <>
             <p className="muted">{formatTime(query.data.time_range.from)} đến {formatTime(query.data.time_range.to)}</p>
             <div className="table-scroll"><table className="workflow-table"><thead><tr>
-              <th>Mô hình</th><th>Số lượt</th><th>Độ trễ TB (ms)</th><th>Factuality TB</th><th>Sửa TB</th><th>Khoảng cách sửa TB</th><th>Chi phí (USD)</th>
+              <th>Mô hình</th><th>Số lượt</th><th>Độ trễ TB (ms)</th><th>Factuality TB</th><th>Sửa TB</th><th>Khoảng cách sửa TB</th>
             </tr></thead><tbody>{query.data.metrics.map(item => <tr key={item.model_id}>
               <td><strong className="record-name">{item.model_code}</strong><br/><small>{item.provider} · {item.is_local ? 'Local' : 'Cloud'}</small></td>
               <td>{number.format(item.total_runs)}</td><td>{number.format(item.avg_latency_ms)}</td>
               <td>{item.avg_factuality_score == null ? '—' : number.format(item.avg_factuality_score)}</td><td>{ratio.format(item.avg_edit_ratio)}</td>
-              <td>{number.format(item.avg_edit_distance)}</td><td>{number.format(Number(item.total_cost_usd))}</td>
+              <td>{number.format(item.avg_edit_distance)}</td>
             </tr>)}</tbody></table></div>
           </>}
       </section>

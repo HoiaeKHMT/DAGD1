@@ -67,7 +67,6 @@ export function GenerationResult({ run, model, template, selected }: {
         {run.latency_ms != null && <div><dt>Độ trễ do API ghi nhận</dt><dd>{run.latency_ms} ms</dd></div>}
         {run.prompt_tokens != null && <div><dt>Token đầu vào</dt><dd>{run.prompt_tokens}</dd></div>}
         {run.completion_tokens != null && <div><dt>Token đầu ra</dt><dd>{run.completion_tokens}</dd></div>}
-        {run.estimated_cost != null && <div><dt>Chi phí ước tính</dt><dd>{run.estimated_cost} USD</dd></div>}
       </dl>
       {run.initial_revision_id && <div className="notice">
         <strong>Revision ban đầu</strong><p>{run.initial_revision_id}</p>

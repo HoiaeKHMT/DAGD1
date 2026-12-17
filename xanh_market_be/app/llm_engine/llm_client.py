@@ -30,7 +30,7 @@ class LLMResult:
 
 class LLMClient:
     """
-    Tầng giao tiếp thống nhất hỗ trợ cả Local LLM (Ollama) và Cloud LLM (OpenAI, Gemini).
+    Tầng giao tiếp thống nhất hỗ trợ cả Local LLM (Ollama) và Cloud LLM (Groq, Gemini).
     Theo dõi chính xác: Latency (ms), Số Token tiêu thụ, Chi phí ước tính (USD).
     """
 
@@ -55,8 +55,8 @@ class LLMClient:
                     temperature=temperature,
                     max_tokens=max_tokens,
                 )
-            elif provider == "openai":
-                text, p_tokens, c_tokens = cls._call_openai(
+            elif provider == "groq":
+                text, p_tokens, c_tokens = cls._call_groq(
                     model_code=model.model_code,
                     system_prompt=system_prompt,
                     user_prompt=compiled_prompt,
@@ -144,7 +144,7 @@ class LLMClient:
             )
 
     @classmethod
-    def _call_openai(
+    def _call_groq(
         cls,
         model_code: str,
         system_prompt: str,
@@ -152,32 +152,53 @@ class LLMClient:
         temperature: float,
         max_tokens: int,
     ) -> Tuple[str, int, int]:
-        """Gọi OpenAI API (GPT-4o-mini, GPT-4o...)."""
-        if not settings.OPENAI_API_KEY or "your_" in settings.OPENAI_API_KEY:
+        """Gọi Groq API theo chuẩn OpenAI-compatible Chat Completions."""
+        if not settings.GROQ_API_KEY or "your_" in settings.GROQ_API_KEY:
             raise ModelInvocationException(
-                message="Chưa cấu hình OPENAI_API_KEY hợp lệ trong file .env. Vui lòng cập nhật API key để sử dụng OpenAI."
+                message="Chưa cấu hình GROQ_API_KEY hợp lệ trong file .env. Vui lòng cập nhật API key để sử dụng Groq."
             )
+
+        url = "https://api.groq.com/openai/v1/chat/completions"
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {settings.GROQ_API_KEY}",
+        }
+        payload = {
+            "model": model_code,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "temperature": temperature,
+            "max_tokens": max(max_tokens, 2048),
+        }
 
         try:
-            from openai import OpenAI
-
-            client = OpenAI(api_key=settings.OPENAI_API_KEY)
-            response = client.chat.completions.create(
-                model=model_code,
-                messages=[
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
-                temperature=temperature,
-                max_tokens=max_tokens,
-            )
-            text = response.choices[0].message.content or ""
-            p_tokens = response.usage.prompt_tokens if response.usage else len(user_prompt) // 4
-            c_tokens = response.usage.completion_tokens if response.usage else len(text) // 4
-            return text.strip(), p_tokens, c_tokens
-        except Exception as e:
+            with httpx.Client(timeout=60.0) as client:
+                res = client.post(url, headers=headers, json=payload)
+                if res.status_code == 200:
+                    data = res.json()
+                    choices = data.get("choices") or []
+                    text = ""
+                    if choices:
+                        message = choices[0].get("message") or {}
+                        text = (message.get("content") or "").strip()
+                    usage = data.get("usage") or {}
+                    p_tokens = usage.get("prompt_tokens") or (len(user_prompt) // 4)
+                    c_tokens = usage.get("completion_tokens") or (len(text) // 4)
+                    return text, p_tokens, c_tokens
+                raise ModelInvocationException(
+                    message=f"Groq API trả về mã lỗi HTTP {res.status_code}: {res.text}"
+                )
+        except httpx.ConnectError:
             raise ModelInvocationException(
-                message=f"Lỗi khi gọi OpenAI API ({model_code}): {str(e)}"
+                message="Không thể kết nối đến Groq API. Vui lòng kiểm tra kết nối mạng."
+            )
+        except Exception as e:
+            if isinstance(e, ModelInvocationException):
+                raise e
+            raise ModelInvocationException(
+                message=f"Lỗi khi gọi Groq API ({model_code}): {str(e)}"
             )
 
     @classmethod
@@ -208,24 +229,24 @@ class LLMClient:
                 thinking_config=types.ThinkingConfig(thinking_budget=0),
             )
 
-            # Tự động map model code sang phiên bản hiện hành nếu model cũ bị deprecated
-            actual_model = model_code
-            if "1.5" in model_code or "2.5" in model_code:
-                actual_model = "gemini-flash-latest"
-
             try:
                 response = client.models.generate_content(
-                    model=actual_model,
+                    model=model_code,
                     contents=full_prompt,
                     config=config,
                 )
             except Exception as model_err:
-                # Nếu model cụ thể không tìm thấy, thử lại với gemini-flash-latest
-                if actual_model != "gemini-flash-latest":
+                err_msg = str(model_err).lower()
+                # Một số model Lite không hỗ trợ thinking_budget=0 sẽ báo lỗi 400 -> thử lại bỏ thinking_config
+                if "thinking" in err_msg or "400" in err_msg or "invalid_argument" in err_msg:
+                    fallback_config = types.GenerateContentConfig(
+                        temperature=temperature,
+                        max_output_tokens=max(max_tokens, 2048),
+                    )
                     response = client.models.generate_content(
-                        model="gemini-flash-latest",
+                        model=model_code,
                         contents=full_prompt,
-                        config=config,
+                        config=fallback_config,
                     )
                 else:
                     raise model_err

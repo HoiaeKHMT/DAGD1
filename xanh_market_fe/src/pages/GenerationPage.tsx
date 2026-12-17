@@ -235,7 +235,6 @@ export default function GenerationPage({ batch = false }: { batch?: boolean }) {
           <dl className="generation-metadata">
             <div><dt>Độ trễ</dt><dd>{run.latency_ms ?? '—'} ms</dd></div>
             <div><dt>Factuality theo quy tắc</dt><dd>{run.factuality_score ?? '—'}</dd></div>
-            <div><dt>Chi phí ước tính</dt><dd>{run.estimated_cost ?? '—'} USD</dd></div>
           </dl><p className="workflow-text">{run.generated_text || 'Backend trả nội dung rỗng.'}</p>
           <Link className="button secondary" to={`/content?run=${encodeURIComponent(run.run_id)}`}>Mở lượt sinh</Link>
         </>}

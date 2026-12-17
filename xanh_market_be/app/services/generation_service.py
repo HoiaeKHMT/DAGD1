@@ -60,6 +60,7 @@ class GenerationService:
                 )
 
         # 3. Biên soạn Prompt Contract
+        system_prompt = PromptBuilder.compile_system_prompt(template=template)
         compiled_prompt = PromptBuilder.compile_prompt(
             template=template,
             product=product,
@@ -73,7 +74,7 @@ class GenerationService:
 
         llm_result = LLMClient.generate(
             model=model,
-            system_prompt=template.system_prompt,
+            system_prompt=system_prompt,
             compiled_prompt=compiled_prompt,
             temperature=temperature,
             max_tokens=max_tokens,
