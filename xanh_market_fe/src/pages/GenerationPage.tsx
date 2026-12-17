@@ -27,7 +27,7 @@ export default function GenerationPage({ batch = false }: { batch?: boolean }) {
   const [comparedModels, setComparedModels] = useState<string[]>([])
   const [step, setStep] = useState(0)
   const [farmId, setFarmId] = useState('')
-  const [draft, setDraft] = useState({ product: '', model: '', template: '', temperature: '0.4', maxTokens: '1000' })
+  const [draft, setDraft] = useState({ product: '', model: '', template: '', temperature: '0.4', maxTokens: '2048' })
   const [issue, setIssue] = useState('')
   const [selection, setSelection] = useState(() => new Map<string, Evidence>())
   const inFlight = useRef(false)

@@ -18,7 +18,7 @@ const labels: Record<RunStatus, string> = {
 const statusLabel = (status: string) => labels[status as RunStatus] ?? status
 const percent = (value: number) => `${(value * 100).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`
 const modeTitles: Record<Mode, string> = { content: 'Quản lý nội dung', review: 'Kiểm duyệt', publish: 'Xuất bản' }
-const defaultStatus: Record<Mode, string> = { content: '', review: 'IN_REVIEW', publish: 'APPROVED' }
+const defaultStatus: Record<Mode, string> = { content: '', review: '', publish: 'APPROVED' }
 
 function Pager({ page, total, onPage }: { page: number; total: number; onPage: (page: number) => void }) {
   const last = Math.max(1, Math.ceil(total / 20))
@@ -75,7 +75,7 @@ function ReviewForm({ run }: { run: GenerationRun }) {
   const [reviewer, setReviewer] = useState('')
   const [notes, setNotes] = useState('')
   const mutation = useWorkflowWrite((status: 'APPROVED' | 'REJECTED') => setApproval(run.run_id, { status, reviewer: reviewer.trim(), review_notes: notes.trim() }), 'Đã cập nhật kết quả kiểm duyệt')
-  if (run.status !== 'IN_REVIEW') return <p className="notice">Chỉ xử lý lượt sinh đang chờ duyệt.</p>
+  if (run.status !== 'IN_REVIEW' && run.status !== 'DRAFT') return <p className="notice">Chỉ xử lý lượt sinh đang ở trạng thái nháp hoặc chờ duyệt.</p>
   return <div className="record-form">
     <p className="muted">Kết quả kiểm duyệt được lưu theo lượt sinh. Hãy đọc phiên bản mới nhất phía trên trước khi quyết định.</p>
     <label className="field">Người duyệt<input maxLength={100} value={reviewer} onChange={event => setReviewer(event.target.value)} /></label>

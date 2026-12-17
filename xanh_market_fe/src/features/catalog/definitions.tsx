@@ -65,16 +65,16 @@ export const evidenceDefinition: Definition<Evidence> = {
     { title: 'Mã lô', render: evidence => evidence.batch_code ?? '—' },
     { title: 'Ghi nhận', render: evidence => formatTime(evidence.recorded_at) },
   ],
-  fields: editing => [
+  fields: () => [
     { name: 'title', label: 'Tiêu đề', rule: required(255) },
     { name: 'evidence_type', label: 'Loại bằng chứng', rule: required(50), help: 'Mã loại, ví dụ cultivation_diary hoặc iot_sensor.' },
-    ...(!editing ? [{ name: 'batch_code', label: 'Mã lô (tùy chọn)', rule: optional(100) }] : []),
+    { name: 'batch_code', label: 'Mã lô (tùy chọn)', rule: optional(100) },
     { name: 'recorded_at', label: 'Thời gian ghi nhận', type: 'datetime-local', rule: dateTime, help: 'Nhập theo múi giờ của thiết bị.' },
     { name: 'content_text', label: 'Nội dung nguồn', type: 'textarea', rule: textContent },
     { name: 'metadata', label: 'Metadata JSON (tùy chọn)', type: 'textarea', rule: metadataJson },
   ],
   values: evidence => ({
-    title: evidence.title, evidence_type: evidence.evidence_type, recorded_at: localDateTime(evidence.recorded_at),
+    title: evidence.title, evidence_type: evidence.evidence_type, batch_code: evidence.batch_code ?? '', recorded_at: localDateTime(evidence.recorded_at),
     content_text: evidence.content_text, metadata: evidence.metadata ? JSON.stringify(evidence.metadata, null, 2) : '',
   }),
   payload: evidencePayload,
@@ -95,7 +95,7 @@ export const modelDefinition: Definition<AiModel> = {
   ],
   fields: () => [
     { name: 'model_code', label: 'Mã mô hình', rule: required(100) },
-    { name: 'provider', label: 'Nhà cung cấp', rule: required(50), help: 'Adapter gọi mô hình hiện có Ollama, OpenAI và Google/Gemini.' },
+    { name: 'provider', label: 'Nhà cung cấp', rule: required(50), help: 'Adapter gọi mô hình hiện có Ollama, Groq và Google/Gemini.' },
     { name: 'is_local', label: 'Môi trường', type: 'select', initial: 'false', choices: [{value: 'false', label: 'Cloud'}, {value:'true', label: 'Local'}], rule: z.enum(['true','false']) },
     { name: 'input_cost_per_1m', label: 'Giá input (USD / 1M token)', initial: '0', type: 'decimal', rule: decimal(6, 4) },
     { name: 'output_cost_per_1m', label: 'Giá output (USD / 1M token)', initial: '0', type: 'decimal', rule: decimal(6, 4) },
@@ -118,11 +118,12 @@ export const templateDefinition: Definition<PromptTemplate> = {
   ],
   fields: () => [
     { name: 'title', label: 'Tiêu đề', rule: required(255) },
+    { name: 'version', label: 'Phiên bản', initial: '1.0.0', rule: required(20), help: 'Ví dụ 1.0.0 hoặc 1.1.0.' },
     { name: 'target_channel', label: 'Mã kênh', rule: required(50), help: 'Ví dụ facebook, website, tiktok_script hoặc zalo_oa.' },
     { name: 'system_prompt', label: 'Chỉ dẫn hệ thống', type: 'textarea', rule: textContent },
     { name: 'prompt_template', label: 'Nội dung mẫu prompt', type: 'textarea', rule: textContent },
   ],
-  values: template => ({ title: template.title, target_channel: template.target_channel, system_prompt: template.system_prompt, prompt_template: template.prompt_template }),
+  values: template => ({ title: template.title, version: template.version, target_channel: template.target_channel, system_prompt: template.system_prompt, prompt_template: template.prompt_template }),
   payload: values => values,
   details: template => [
     ['Mã định danh', template.id], ['Tiêu đề', template.title], ['Phiên bản', template.version],

@@ -159,7 +159,7 @@ def seed_database():
         db.commit()
         print(f"6. Nạp thành công {len(templates_data)} Prompt Templates đa kênh.")
 
-        # 7. Seed Sample Benchmark Data (1 Run cho Local Ollama, 1 Run cho Cloud GPT-4o-mini)
+        # 7. Seed Sample Benchmark Data (1 Run cho Local Ollama, 1 Run cho Cloud Groq)
         sample_run_local_id = uuid.UUID("aaaaaaaa-1111-2222-3333-000000000001")
         if not db.get(GenerationRun, sample_run_local_id):
             run_local = GenerationRun(

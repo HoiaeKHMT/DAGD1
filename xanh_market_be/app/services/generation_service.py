@@ -69,14 +69,16 @@ class GenerationService:
 
         # 4. Kích hoạt gọi mô hình LLM
         params = req.parameters or None
-        temperature = params.temperature if params else 0.4
-        max_tokens = params.max_tokens if params else 1000
+        temperature = params.temperature if (params and params.temperature is not None) else 0.4
+        top_p = params.top_p if (params and params.top_p is not None) else 0.9
+        max_tokens = params.max_tokens if (params and params.max_tokens is not None) else 2048
 
         llm_result = LLMClient.generate(
             model=model,
             system_prompt=system_prompt,
             compiled_prompt=compiled_prompt,
             temperature=temperature,
+            top_p=top_p,
             max_tokens=max_tokens,
         )
         cleaned_text = PromptBuilder.clean_generated_text(llm_result.generated_text)

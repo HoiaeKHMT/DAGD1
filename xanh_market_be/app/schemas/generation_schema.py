@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 class GenerationRunParams(BaseModel):
     temperature: Optional[float] = Field(0.4, ge=0.0, le=2.0)
     top_p: Optional[float] = Field(0.9, ge=0.0, le=1.0)
-    max_tokens: Optional[int] = Field(1000, ge=50, le=8192)
+    max_tokens: Optional[int] = Field(2048, ge=50, le=8192)
 
 
 class GenerationRunCreate(BaseModel):

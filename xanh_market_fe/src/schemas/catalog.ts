@@ -44,8 +44,8 @@ export const commonEvidence = z.object({
 
 export type Values = Record<string, string>
 export const blankToNull = (value: string) => value.trim() || null
-export const evidencePayload = (values: Values, editing: boolean): Payload => ({
-  ...(editing ? {} : { batch_code: blankToNull(values.batch_code) }),
+export const evidencePayload = (values: Values): Payload => ({
+  batch_code: blankToNull(values.batch_code),
   evidence_type: values.evidence_type,
   recorded_at: new Date(values.recorded_at).toISOString(),
   title: values.title,

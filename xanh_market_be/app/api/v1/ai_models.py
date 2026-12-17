@@ -14,7 +14,7 @@ router = APIRouter(prefix="/ai-models", tags=["3. AI Models"])
 @router.get("", response_model=APIResponse[List[AIModelResponse]])
 def list_ai_models(
     is_local: Optional[bool] = Query(None, description="Lọc theo local (Ollama) hoặc cloud"),
-    provider: Optional[str] = Query(None, description="Lọc theo nhà cung cấp: openai, ollama, google"),
+    provider: Optional[str] = Query(None, description="Lọc theo nhà cung cấp: groq, ollama, google"),
     db: Session = Depends(get_db),
 ):
     models = AIModelService.list_models(db=db, is_local=is_local, provider=provider)

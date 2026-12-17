@@ -41,7 +41,8 @@ class LLMClient:
         system_prompt: str,
         compiled_prompt: str,
         temperature: float = 0.4,
-        max_tokens: int = 1000,
+        top_p: float = 0.9,
+        max_tokens: int = 2048,
     ) -> LLMResult:
         start_time = time.perf_counter()
         provider = model.provider.lower().strip()
@@ -53,6 +54,7 @@ class LLMClient:
                     system_prompt=system_prompt,
                     user_prompt=compiled_prompt,
                     temperature=temperature,
+                    top_p=top_p,
                     max_tokens=max_tokens,
                 )
             elif provider == "groq":
@@ -61,6 +63,7 @@ class LLMClient:
                     system_prompt=system_prompt,
                     user_prompt=compiled_prompt,
                     temperature=temperature,
+                    top_p=top_p,
                     max_tokens=max_tokens,
                 )
             elif provider in ("google", "gemini"):
@@ -69,6 +72,7 @@ class LLMClient:
                     system_prompt=system_prompt,
                     user_prompt=compiled_prompt,
                     temperature=temperature,
+                    top_p=top_p,
                     max_tokens=max_tokens,
                 )
             else:
@@ -106,6 +110,7 @@ class LLMClient:
         system_prompt: str,
         user_prompt: str,
         temperature: float,
+        top_p: float,
         max_tokens: int,
     ) -> Tuple[str, int, int]:
         """Gọi Local LLM thông qua REST endpoint của Ollama."""
@@ -117,6 +122,7 @@ class LLMClient:
             "stream": False,
             "options": {
                 "temperature": temperature,
+                "top_p": top_p,
                 "num_predict": max_tokens,
             },
         }
@@ -150,6 +156,7 @@ class LLMClient:
         system_prompt: str,
         user_prompt: str,
         temperature: float,
+        top_p: float,
         max_tokens: int,
     ) -> Tuple[str, int, int]:
         """Gọi Groq API theo chuẩn OpenAI-compatible Chat Completions."""
@@ -170,7 +177,8 @@ class LLMClient:
                 {"role": "user", "content": user_prompt},
             ],
             "temperature": temperature,
-            "max_tokens": max(max_tokens, 2048),
+            "top_p": top_p,
+            "max_tokens": max_tokens,
         }
 
         try:
@@ -208,9 +216,10 @@ class LLMClient:
         system_prompt: str,
         user_prompt: str,
         temperature: float,
+        top_p: float,
         max_tokens: int,
     ) -> Tuple[str, int, int]:
-        """Gọi Google Gemini API (gemini-flash-latest, gemini-3.8-flash...)."""
+        """Gọi Google Gemini API (gemini-3.5-flash-lite...)."""
         if not settings.GEMINI_API_KEY or "your_" in settings.GEMINI_API_KEY:
             raise ModelInvocationException(
                 message="Chưa cấu hình GEMINI_API_KEY hợp lệ trong file .env. Vui lòng cập nhật API key để sử dụng Google Gemini."
@@ -225,7 +234,8 @@ class LLMClient:
             # Vô hiệu hóa thinking budget để toàn bộ token được dùng cho bài viết tiếp thị hoàn chỉnh
             config = types.GenerateContentConfig(
                 temperature=temperature,
-                max_output_tokens=max(max_tokens, 2048),
+                top_p=top_p,
+                max_output_tokens=max_tokens,
                 thinking_config=types.ThinkingConfig(thinking_budget=0),
             )
 
@@ -241,7 +251,8 @@ class LLMClient:
                 if "thinking" in err_msg or "400" in err_msg or "invalid_argument" in err_msg:
                     fallback_config = types.GenerateContentConfig(
                         temperature=temperature,
-                        max_output_tokens=max(max_tokens, 2048),
+                        top_p=top_p,
+                        max_output_tokens=max_tokens,
                     )
                     response = client.models.generate_content(
                         model=model_code,

@@ -89,6 +89,7 @@ class PromptTemplateRepository:
     def create(db: Session, template_in: PromptTemplateCreate) -> PromptTemplate:
         db_template = PromptTemplate(
             title=template_in.title,
+            version=template_in.version,
             target_channel=template_in.target_channel,
             system_prompt=template_in.system_prompt,
             prompt_template=template_in.prompt_template,

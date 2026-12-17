@@ -4,7 +4,7 @@
     "product_id": "8f3bca12-1b12-4f33-8a9d-b4f74950ab99",
     "batch_code": "BATCH-20261015-01",
     "evidence_type": "iot_sensor",
-    "recorded_at": "2026-10-15T08:30:00Z",
+    "recorded_at": "2026-10-15T08:30:00+07:00",
     "title": "Chỉ số vi khí hậu và độ ngọt Brix ngày 15/10",
     "content_text": "Nhiệt độ trung bình trong nhà màng đạt 22.5°C, độ ẩm không khí 75%, cường độ quang hợp 45.000 lux. Đo ngẫu nhiên 10 quả cà chua bi đạt độ ngọt trung bình Brix 9.2%.",
     "metadata": {
@@ -19,7 +19,7 @@
     "product_id": "8f3bca12-1b12-4f33-8a9d-b4f74950ab99",
     "batch_code": "BATCH-20261017-01",
     "evidence_type": "harvest_event",
-    "recorded_at": "2026-10-17T06:00:00Z",
+    "recorded_at": "2026-10-17T06:00:00+07:00",
     "title": "Thu hoạch lứa đầu vụ Đông lúc 6h00 sáng",
     "content_text": "Toàn bộ mẻ cà chua được công nhân thu hái thủ công từ 6h00 sáng khi sương còn đọng trên cuống, phân loại quả tròn đều không nứt vỏ, đóng gói hộp giấy định lượng 500g.",
     "metadata": {
@@ -33,7 +33,7 @@
     "product_id": "8f3bca12-1b12-4f33-8a9d-b4f74950ab99",
     "batch_code": "BATCH-20261010-01",
     "evidence_type": "cultivation_diary",
-    "recorded_at": "2026-10-10T14:00:00Z",
+    "recorded_at": "2026-10-10T14:00:00+07:00",
     "title": "Nhật ký bón phân trùn quế vi sinh đợt cuối",
     "content_text": "Bón phân hữu cơ vi sinh trùn quế tự ủ, ngưng mọi hoạt động xử lý chế phẩm sinh học trước ngày thu hoạch 7 ngày để đảm bảo độ thanh khiết tự nhiên.",
     "metadata": {
@@ -46,7 +46,7 @@
     "product_id": "8f3bca12-1b12-4f33-8a9d-b4f74950ab99",
     "batch_code": "BATCH-20261017-01",
     "evidence_type": "quality_cert",
-    "recorded_at": "2026-10-12T10:00:00Z",
+    "recorded_at": "2026-10-12T10:00:00+07:00",
     "title": "Chứng nhận VietGAP và phiếu kiểm nghiệm dư lượng lô vụ Đông",
     "content_text": "Sản phẩm đạt chứng nhận VietGAP mã số VG-LD-2026-089 do Trung tâm Kiểm định Nông sản Lâm Đồng cấp, hiệu lực đến 01/10/2027. Kết quả kiểm nghiệm nhanh cho thấy không phát hiện dư lượng thuốc bảo vệ thực vật vượt ngưỡng.",
     "metadata": {
@@ -61,7 +61,7 @@
     "product_id": "8f3bca12-1b12-4f33-8a9d-b4f74950ab99",
     "batch_code": "BATCH-20261017-01",
     "evidence_type": "image_meta",
-    "recorded_at": "2026-10-17T06:45:00Z",
+    "recorded_at": "2026-10-17T06:45:00+07:00",
     "title": "Ảnh chụp thực tế thành phẩm hộp 500g sau thu hoạch sáng 17/10",
     "content_text": "Hình ảnh chụp tại nhà đóng gói Lạc Dương lúc 6h45 sáng ngày 17/10/2026: chùm cà chua bi Cherry Socola màu nâu socola bóng, cuống xanh tươi, xếp gọn trong hộp giấy kraft 500g có tem truy xuất nguồn gốc.",
     "metadata": {
@@ -75,7 +75,7 @@
     "product_id": "8f3bca12-1b12-4f33-8a9d-b4f74950ab99",
     "batch_code": "BATCH-20261010-01",
     "evidence_type": "cultivation_diary",
-    "recorded_at": "2026-10-05T09:15:00Z",
+    "recorded_at": "2026-10-05T09:15:00+07:00",
     "title": "Nhật ký tưới nhỏ giọt và bẫy côn trùng sinh học",
     "content_text": "Áp dụng hệ thống tưới nhỏ giọt tự động 3 lần/ngày kết hợp bẫy dính vàng sinh học để kiểm soát côn trùng trong nhà màng, hoàn toàn không phun thuốc bảo vệ thực vật hóa học.",
     "metadata": {
@@ -88,7 +88,7 @@
     "product_id": "9a4cdb23-2c23-4e44-9b0e-c5e85061bc00",
     "batch_code": "BATCH-20261016-02",
     "evidence_type": "iot_sensor",
-    "recorded_at": "2026-10-16T09:00:00Z",
+    "recorded_at": "2026-10-16T09:00:00+07:00",
     "title": "Kiểm tra độ đường dưa lưới Huỳnh Long trước thu hoạch",
     "content_text": "Lưới vân nổi rõ đều 100%, nồng độ đường Brix đo khúc xạ kế đạt 14.5%, thịt quả giòn cam đậm đà, kiểm nghiệm không dư lượng nitrat.",
     "metadata": {

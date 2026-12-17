@@ -29,6 +29,7 @@ class EvidenceBatchCreate(BaseModel):
 
 
 class EvidenceItemUpdate(BaseModel):
+    batch_code: Optional[str] = Field(None, max_length=100)
     evidence_type: Optional[str] = Field(None, max_length=50)
     recorded_at: Optional[datetime] = None
     title: Optional[str] = Field(None, max_length=255)

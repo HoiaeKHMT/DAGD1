@@ -46,6 +46,7 @@ class PromptTemplateCreate(PromptTemplateBase):
 
 class PromptTemplateUpdate(BaseModel):
     title: Optional[str] = Field(None, max_length=255)
+    version: Optional[str] = Field(None, max_length=20)
     target_channel: Optional[str] = Field(None, max_length=50)
     system_prompt: Optional[str] = None
     prompt_template: Optional[str] = None

@@ -100,7 +100,7 @@ class FactualityEvaluator:
         },
         {
             "name": "harvest_time",
-            "cues": ("thu hái", "thu hoạch", "hái", "giờ", "sáng", "chiều"),
+            "cues": ("thu hái", "thu hoạch", "hái"),
             "pattern": re.compile(
                 r"\b(\d{1,2})\s*[h:]\s*(\d{2})\b"
                 r"|\b(\d{1,2})\s*giờ(?:\s*(\d{1,2})\s*(?:phút)?)?\b"
@@ -303,7 +303,7 @@ class FactualityEvaluator:
             stripped = re.sub(tp, " ", stripped)
 
         numbers: Set[str] = set()
-        num_pattern = r"(?<![a-zA-Zà-ỹÀ-Ỹ\d/:-])(\d+(?:[.,]\d+)*)(?=(?:\s*(?:%|°c|°|kg|gram|g|lux))?(?![a-zA-Z\d]))"
+        num_pattern = r"(?<![a-zA-Zà-ỹÀ-Ỹ\d/:-])(\d+(?:[.,]\d+)*)(?=(?:\s*(?:%|°c|°|kg|gram|g|lux|m|km|cm|mm|ha|lít|ml|phút|giờ|ngày|tháng|năm|tuần|quả|trái|hộp|gói|túi))?(?![a-zA-Z\d]))"
         for m in re.findall(num_pattern, stripped, flags=re.IGNORECASE):
             n = cls._normalize_number_str(m)
             if n:
@@ -312,7 +312,7 @@ class FactualityEvaluator:
         raw_words = re.findall(r"\b[a-zà-ỹ]{3,}\b", norm)
         keywords = {w for w in raw_words if w not in _STOPWORDS}
 
-        metrics = cls._extract_metrics(norm)
+        metrics = cls._extract_metrics(stripped, raw_time_text=norm)
         return {
             "dates": dates,
             "times": times,
@@ -322,14 +322,15 @@ class FactualityEvaluator:
         }
 
     @classmethod
-    def _extract_metrics(cls, norm_text: str) -> Dict[str, str]:
-        """Trích xuất giá trị chuẩn hóa cho từng khe thông số kỹ thuật xuất hiện trong câu/bằng chứng."""
+    def _extract_metrics(cls, norm_text: str, raw_time_text: Optional[str] = None) -> Dict[str, str]:
+        """Trích xuất giá trị chuẩn hóa cho từng khe thông số kỹ thuật (tách trên chuỗi đã bỏ ngày/giờ trừ harvest_time)."""
         extracted: Dict[str, str] = {}
         for spec in cls._METRIC_SPECS:
             name = spec["name"]
-            if spec["cues"] and not any(cue in norm_text for cue in spec["cues"]):
+            target_text = (raw_time_text or norm_text) if name == "harvest_time" else norm_text
+            if spec["cues"] and not any(cue in target_text for cue in spec["cues"]):
                 continue
-            match = spec["pattern"].search(norm_text)
+            match = spec["pattern"].search(target_text)
             if not match:
                 continue
             unit_type = spec["unit_type"]
@@ -373,6 +374,9 @@ class FactualityEvaluator:
                 parts.append(str(evi.metadata_))
             combined = " ".join(parts)
             tokens = cls._extract_tokens(combined)
+            # Chỉ giữ harvest_time cho bằng chứng loại harvest_event để tránh ảnh chụp/nhật ký khác gây mâu thuẫn giả
+            if evi.evidence_type != "harvest_event":
+                tokens["metrics"].pop("harvest_time", None)
 
             if evi.recorded_at:
                 from datetime import timedelta, timezone
@@ -515,8 +519,8 @@ class FactualityEvaluator:
         covered_dates: Set[str] = set()
         covered_times: Set[str] = set()
 
-        conflict_evi_id: Optional[uuid.UUID] = None
-        conflict_count = 0
+        conflict_candidates: List[Tuple[uuid.UUID, Set[str]]] = []
+        matched_metric_names: Set[str] = set()
 
         product_name_kws = product_facts.get("name_keywords", set())
 
@@ -530,17 +534,17 @@ class FactualityEvaluator:
 
             # Kiểm tra từng khe thông số kỹ thuật cùng loại
             metric_matches = 0
-            metric_conflicts = 0
+            evi_conflicts: Set[str] = set()
             for m_name, m_val in claim_metrics.items():
                 if m_name in data["metrics"]:
                     if data["metrics"][m_name] == m_val:
                         metric_matches += 1
+                        matched_metric_names.add(m_name)
                     else:
-                        metric_conflicts += 1
+                        evi_conflicts.add(m_name)
 
-            if metric_conflicts > conflict_count:
-                conflict_count = metric_conflicts
-                conflict_evi_id = evi_id
+            if evi_conflicts:
+                conflict_candidates.append((evi_id, evi_conflicts))
 
             # Điều kiện tối thiểu để coi bằng chứng có liên quan tới mệnh đề
             numeric_hits = len(matched_nums) + len(matched_dates) + len(matched_times) + metric_matches
@@ -562,7 +566,15 @@ class FactualityEvaluator:
                 best_support_score = score
                 best_support_id = evi_id
 
-        # 3. Nếu có mâu thuẫn thông số trực tiếp với một bằng chứng cụ thể
+        # 3. Chỉ báo mâu thuẫn nếu có khe thông số sai lệch mà không có bằng chứng nào khác khớp đúng khe đó
+        conflict_evi_id = None
+        max_real_conflicts = 0
+        for evi_id, evi_conflicts in conflict_candidates:
+            unresolved_conflicts = evi_conflicts - matched_metric_names
+            if len(unresolved_conflicts) > max_real_conflicts:
+                max_real_conflicts = len(unresolved_conflicts)
+                conflict_evi_id = evi_id
+
         if conflict_evi_id is not None:
             return {
                 "evidence_id": conflict_evi_id,

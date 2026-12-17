@@ -90,7 +90,7 @@ export function GenerationResult({ run, model, template, selected }: {
     </section>
     <section className="panel generation-section">
       <h2>Bằng chứng trong lượt sinh</h2>
-      <p className="muted">Cờ trích dẫn phản ánh kết quả gán từ Backend. Backend có thể bật cờ mặc định khi chưa tìm được liên kết đạt ngưỡng.</p>
+      <p className="muted">Cờ trích dẫn phản ánh kết quả đối chiếu từ Backend dựa trên các khẳng định và bằng chứng được sử dụng.</p>
       {run.evidences?.length ? <ul className="claim-list">
         {run.evidences.map(item => <li key={item.evidence_id}>
           {sourceButton(item.evidence_id)}
